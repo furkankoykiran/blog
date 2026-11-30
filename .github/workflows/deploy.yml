@@ -74,7 +74,6 @@ jobs:
           HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
           # Optional IDs from repository variables (Settings > Secrets and
           # variables > Actions > Variables). Unset variables render nothing.
-          HUGO_PARAMS_ANALYTICS_GA4: ${{ vars.GA4_ID }}
           HUGO_PARAMS_ANALYTICS_CLARITY: ${{ vars.CLARITY_ID }}
           HUGO_PARAMS_ANALYTICS_CFBEACONTOKEN: ${{ vars.CF_BEACON_BLOG }}
           HUGO_PARAMS_VERIFICATION_GOOGLE: ${{ vars.GOOGLE_SITE_VERIFICATION }}

@@ -29,6 +29,9 @@
         {{- range site.Menus.footer }}
         <li><a href="{{ .URL }}">{{ .Name }}</a></li>
         {{- end }}
+        {{- with site.GetPage "/image-rights" }}
+        <li><a href="{{ .RelPermalink }}">{{ cond $isTR "Görsel hakları" "Image rights" }}</a></li>
+        {{- end }}
       </ul>
     </nav>
 
