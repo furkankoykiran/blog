@@ -9,11 +9,14 @@
 */ -}}
 {{- $a := site.Params.analytics -}}
 {{- $ga := $a.ga4 | default "" -}}
+{{- if and $ga (not (findRE "^G-[A-Z0-9]+$" $ga)) }}{{ errorf "Invalid GA4 measurement ID for %s" site.BaseURL }}{{ end -}}
 {{- $cl := $a.clarity | default "" -}}
 {{- $cf := $a.cfBeaconToken | default "" -}}
 {{- if and hugo.IsProduction (or $ga $cl $cf) -}}
 <script>
 (function(){
+  if(location.hostname!=={{ (urls.Parse site.BaseURL).Hostname }}||window.__fkAnalyticsInitialized)return;
+  window.__fkAnalyticsInitialized=true;
   var m=document.cookie.match(/(?:^|; )fk_consent=(granted|denied)/),c=m?m[1]:null;
   window.__fkConsent=c;
   window.dataLayer=window.dataLayer||[];

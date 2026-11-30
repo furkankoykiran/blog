@@ -1,0 +1,32 @@
+{{- /* First-party image metadata. This describes existing reserved rights;
+  it does not relicense third-party images or code under an image licence. */ -}}
+{{- $p := .page -}}
+{{- $author := site.Params.author.name -}}
+{{- $personID := printf "%s#person" site.BaseURL -}}
+{{- with site.Params.fk.personId }}{{ $personID = . }}{{ end -}}
+{{- if eq .kind "cover" -}}
+  {{- $creditsFile := path.Join "content/media" (replace $p.File.Dir "\\" "/") "credits.yaml" -}}
+  {{- $verified := false -}}
+  {{- if fileExists $creditsFile -}}
+    {{- range (os.ReadFile $creditsFile | transform.Unmarshal (dict "format" "yaml")) -}}
+      {{- if eq .kind "cover" -}}
+        {{- if and (eq .license "own") .author -}}
+          {{- $author = .author -}}
+          {{- $verified = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $verified }}{{ errorf "Cover rights must be explicitly verified in %s; do not assign third-party images to the site author" $creditsFile }}{{ end -}}
+{{- end -}}
+{{- $rights := site.GetPage "/image-rights" -}}
+{{- if not $rights }}{{ errorf "Image rights page is missing for language %s" site.Language.Lang }}{{ end -}}
+{{- $creator := dict "@type" "Person" "name" $author -}}
+{{- if eq $author site.Params.author.name }}{{ $creator = merge $creator (dict "@id" $personID) }}{{ end -}}
+{{- return (dict
+  "creator" $creator
+  "creditText" $author
+  "copyrightNotice" (printf "© %s" $author)
+  "license" $rights.Permalink
+  "acquireLicensePage" $rights.Permalink
+) -}}

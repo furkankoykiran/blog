@@ -20,6 +20,7 @@
   }
 
   function apply(v) {
+    window.__fkConsent = v;
     var g = v === 'granted' ? 'granted' : 'denied';
     if (window.gtag) gtag('consent', 'update', { analytics_storage: g });
     if (window.clarity) {

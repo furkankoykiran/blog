@@ -10,11 +10,12 @@
 {{- range site.Params.fk.social }}{{ $sameAs = $sameAs | append .url }}{{ end -}}
 {{- $sameAs = $sameAs | append site.Params.fk.portfolio -}}
 {{- $photo := resources.Get site.Params.author.image -}}
+{{- $rights := partial "fk/image-rights.html" (dict "page" . "kind" "generated") -}}
 {{- $person := dict
   "@type" "Person" "@id" $personId
   "name" site.Params.author.name "alternateName" site.Params.fk.alternateName
   "url" site.Params.fk.portfolio
-  "image" (dict "@type" "ImageObject" "url" $photo.Permalink "width" $photo.Width "height" $photo.Height)
+  "image" (merge (dict "@type" "ImageObject" "url" $photo.Permalink "contentUrl" $photo.Permalink "width" $photo.Width "height" $photo.Height) $rights)
   "jobTitle" (cond $isTR "Yazılım Geliştirici" "Software Developer")
   "knowsAbout" (slice "Model Context Protocol" "AI agents" "Python" "TypeScript" "Algorithmic trading" "DevOps" "Open source")
   "sameAs" $sameAs
@@ -51,12 +52,13 @@
 {{- else if and .IsPage (eq .Section "posts") -}}
   {{- /* Cover first (the page's main image, with its real size), then the 1200x630 social card. */ -}}
   {{- $images := slice -}}
+  {{- $coverRights := partial "fk/image-rights.html" (dict "page" . "kind" "cover") -}}
   {{- with .Store.Get "fkCover" -}}
-    {{- $images = $images | append (dict "@type" "ImageObject" "url" .url "contentUrl" .url "width" .w "height" .h
-        "caption" ($.Params.coverAlt | default $.Title | plainify)) -}}
+    {{- $images = $images | append (merge (dict "@type" "ImageObject" "url" .url "contentUrl" .url "width" .w "height" .h
+        "caption" ($.Params.coverAlt | default $.Title | plainify)) $coverRights) -}}
   {{- end -}}
   {{- with .Store.Get "fkOG" -}}
-    {{- $images = $images | append (dict "@type" "ImageObject" "url" .url "contentUrl" .url "width" .w "height" .h) -}}
+    {{- $images = $images | append (merge (dict "@type" "ImageObject" "url" .url "contentUrl" .url "width" .w "height" .h) $rights) -}}
   {{- end -}}
   {{- $post := dict
     "@type" "BlogPosting" "@id" (printf "%s#article" .Permalink)
