@@ -48,5 +48,11 @@
     "id": 3378440,
     "url": "https://dev.to/furkankoykiran/keploya-katkilarim-goda-resource-management-ve-open-source-seruveni-27lb",
     "synced_at": "2026-10-24T04:08:18"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/windows-file-dialogs-context-menu/": {
+    "id": 5287318,
+    "url": "https://dev.to/furkankoykiran/why-iexplorercommand-menus-miss-windows-file-dialogs-7jo",
+    "hash": "e37fabb0df7db826431e286a9004fd9ac2eb7e8b6ead481f996e732f86a99356",
+    "synced_at": "2026-12-16T21:23:21+00:00"
   }
 }
