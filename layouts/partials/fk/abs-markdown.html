@@ -11,7 +11,7 @@
 {{- range .Resources.ByType "image" -}}
   {{- $md = replace $md (printf "](%s" .Name) (printf "](%s" .Permalink) -}}
 {{- end -}}
-{{- $md = replaceRE `\{\{<\s*demo\s+url="([^"]+)"\s+name="([^"]+)"\s*>\}\}` "[$2]($1)" $md -}}
-{{- $md = replaceRE `\{\{<\s*github-star\s+repo="([^"]+)"\s*>\}\}` "[$1 on GitHub](https://github.com/$1)" $md -}}
-{{- $md = replaceRE `\{\{[<%].*?[>%]\}\}` "" $md -}}
+{{- $md = replaceRE `(?s)\{\{[<%]\s*demo\s+url="([^"]+)"\s+name="([^"]+)"\s*[>%]\}\}` "[$2]($1)" $md -}}
+{{- $md = replaceRE `(?s)\{\{[<%]\s*github-star\s+repo="([^"]+)"\s*[>%]\}\}` "[$1 on GitHub](https://github.com/$1)" $md -}}
+{{- $md = replaceRE `(?s)\{\{[<%].*?[>%]\}\}` "" $md -}}
 {{- return $md -}}
