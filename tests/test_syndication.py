@@ -31,9 +31,11 @@ class DevToMarkdownTest(unittest.TestCase):
             '{{< github-star repo="furkankoykiran/demo" >}}',
             "{{% notice warning %}}",
         ):
-            with self.subTest(markdown=markdown):
-                with self.assertRaisesRegex(ValueError, "unconverted Hugo shortcode"):
-                    S.to_devto_markdown(post(markdown), PORTFOLIO)
+            with (
+                self.subTest(markdown=markdown),
+                self.assertRaisesRegex(ValueError, "unconverted Hugo shortcode"),
+            ):
+                S.to_devto_markdown(post(markdown), PORTFOLIO)
 
     def test_resolved_markdown_passes_and_gets_footer(self) -> None:
         markdown = (
