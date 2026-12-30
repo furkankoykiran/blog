@@ -45,7 +45,8 @@
       </ul>
       <ul class="fk-social" aria-label="{{ cond $isTR "Sosyal hesaplar" "Social accounts" }}">
         {{- range where site.Params.fk.social "support" "!=" true }}
-        <li><a href="{{ .url }}" rel="me noopener" target="_blank" aria-label="{{ .name }}" title="{{ .name }}">{{ partial "icon.html" .icon }}</a></li>
+        {{- $label := printf "%s%s" .name (partial "new-tab-note.html" true) }}
+        <li><a href="{{ .url }}" rel="me noopener" target="_blank" aria-label="{{ $label }}" title="{{ $label }}">{{ partial "icon.html" .icon }}</a></li>
         {{- end }}
       </ul>
     </nav>
