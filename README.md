@@ -1,14 +1,14 @@
 # blog.furkankoykiran.com.tr
 
 [![Deploy](https://github.com/furkankoykiran/blog/actions/workflows/deploy.yml/badge.svg)](https://github.com/furkankoykiran/blog/actions/workflows/deploy.yml)
-[![Hugo](https://img.shields.io/badge/Hugo-0.167.0_extended-ff4088?logo=hugo&logoColor=white)](https://gohugo.io/)
+[![Hugo](https://img.shields.io/badge/Hugo-0.172.3_extended-ff4088?logo=hugo&logoColor=white)](https://gohugo.io/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
 
 Source of **[blog.furkankoykiran.com.tr](https://blog.furkankoykiran.com.tr/)**, the engineering blog of Furkan Köykıran: MCP servers and AI agents, open-source contributions, Python trading bots, Python backend and DevOps. Turkish at the root, English under [`/en/`](https://blog.furkankoykiran.com.tr/en/). The portfolio is a separate site at [furkankoykiran.com.tr](https://furkankoykiran.com.tr/).
 
 ## Stack
 
-- [Hugo](https://gohugo.io/) extended 0.167.0 with the [Blowfish](https://blowfish.page/) theme (Git submodule, never edited). Home, lists, posts, header, footer, SEO and structured data are the site's own templates in `layouts/`.
+- [Hugo](https://gohugo.io/) extended 0.172.3 with the [Blowfish](https://blowfish.page/) theme (Git submodule, never edited). Home, lists, posts, header, footer, SEO and structured data are the site's own templates in `layouts/`.
 - Plain CSS on top of the theme's precompiled Tailwind build, and a few kilobytes of vanilla JavaScript for progressive enhancements.
 - Responsive AVIF/WebP images and per-post Open Graph cards generated at build time.
 - Python 3.11+ scripts for the post linter, image tooling, IndexNow and dev.to cross-posting.
@@ -24,7 +24,7 @@ hugo server -D               # include drafts
 hugo --gc --minify           # production build into public/
 ```
 
-Use Hugo **extended 0.167.0** (the version CI uses). If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive` first.
+Use Hugo **extended 0.172.3** (the version CI uses). If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive` first.
 
 The scripts need Python 3.11+. The linter runs on the standard library alone; for every check and for the image tooling install:
 

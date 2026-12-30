@@ -144,12 +144,41 @@
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   }
 
+  // 3) Mobile menu focus. The site override keeps the checkbox itself as the
+  // keyboard control (the theme's JS expects a label[role=button] opener), so
+  // move focus into the dialog on open and back to the checkbox on close.
+  function setupMobileMenuFocus() {
+    var toggle = document.getElementById("mobile-menu-toggle");
+    var dialog = document.getElementById("mobile-menu-dialog");
+    if (!toggle || !dialog) return;
+    toggle.addEventListener("change", function () {
+      if (!toggle.checked) {
+        toggle.focus();
+        return;
+      }
+      var target = dialog.querySelector("a[href], button, input, [tabindex]");
+      if (!target) return;
+      var attempts = 0;
+      (function focusTarget() {
+        if (!toggle.checked) return;
+        target.focus();
+        if (document.activeElement !== target && attempts++ < 30) {
+          requestAnimationFrame(focusTarget);
+        }
+      })();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && toggle.checked) toggle.focus();
+    }, true);
+  }
+
   function init() {
     openSearchFromQuery();
     setupGiscus();
     setupAnalytics();
     setupEmbeds();
     setupLanguageSuggestion();
+    setupMobileMenuFocus();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
