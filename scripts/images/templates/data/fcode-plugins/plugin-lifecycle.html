@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  Source for content/{en,tr}/posts/fcode-plugins/img/plugin-lifecycle.webp
+  Render: python scripts/images/render.py html <this file> OUT.webp --selector "#card-en"
+  and repeat with --selector "#card-tr". The 760 px card keeps every label at
+  11 px or larger when the blog shows it 342-358 px wide on a phone.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Inter";src:url("../../../../assets/fonts/Inter-Medium.ttf");font-weight:500}
+@font-face{font-family:"Inter";src:url("../../../../assets/fonts/Inter-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"IBM Plex Mono";src:url("../../../../assets/fonts/IBMPlexMono-Medium.ttf");font-weight:500}
+@font-face{font-family:"Inter Display";src:url("../../../../assets/fonts/InterDisplay-Bold.ttf");font-weight:700}
+:root{--navy:#11151D;--teal:#2DD4BF;--teal-ink:#0F766E;--teal-bg:#E3F8F4;--amber:#FBBF24;--amber-bg:#FEF5DC;
+  --ink:#11151D;--muted:#566070;--bg:#F5F7FA;--card:#FFFFFF;--line:#DCE2EA;--chip:#EDF1F5}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+.card{width:760px;background:var(--bg);color:var(--ink);font:500 25px/1.35 "Inter",sans-serif;overflow:hidden}
+.bar{background:var(--navy);color:#fff;padding:28px 38px 26px;position:relative}
+.bar::after{content:"";position:absolute;left:38px;bottom:0;width:110px;height:5px;background:var(--teal);border-radius:3px 3px 0 0}
+.kicker{font:600 25px/1 "Inter";letter-spacing:.02em;color:var(--teal)}
+h1{font:700 44px/1.12 "Inter Display";letter-spacing:-.01em;margin-top:10px}
+main{padding:24px 38px 0}
+.list{display:flex;flex-direction:column;gap:14px;position:relative}
+.list::before{content:"";position:absolute;left:22px;top:34px;bottom:34px;width:3px;background:var(--line)}
+.step{display:grid;grid-template-columns:46px 1fr;column-gap:16px;align-items:start;position:relative}
+.num{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--teal);
+  font:700 25px/46px "Inter Display";text-align:center}
+.body{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:13px 20px 14px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.label{font:600 25px/1 "Inter";letter-spacing:.05em;text-transform:uppercase;color:var(--teal-ink)}
+.chip{font:500 25px/1.2 "IBM Plex Mono",monospace;background:var(--chip);border-radius:8px;padding:4px 10px;color:var(--navy)}
+.body p{margin-top:6px;font:500 25px/1.35 "Inter";color:#2A3240}
+.take{margin:22px 38px 26px;padding:16px 22px;border-left:6px solid var(--amber);background:var(--amber-bg);
+  border-radius:0 12px 12px 0;font:600 25px/1.3 "Inter"}
+</style></head>
+<body>
+<div class="card" id="card-en" lang="en">
+  <div class="bar"><div class="kicker">fcode · vertical pack lifecycle</div><h1>From manifest to active session panel</h1></div>
+  <main><div class="list">
+    <section class="step"><div class="num">1</div><div class="body">
+      <div class="head"><span class="label">Manifest</span><span class="chip">fcode-plugin.toml</span></div>
+      <p>Capabilities, modes, commands and MCP bridges in one folder.</p></div></section>
+    <section class="step"><div class="num">2</div><div class="body">
+      <div class="head"><span class="label">Discover</span><span class="chip">plugins list</span></div>
+      <p>A user plugin starts off and never runs yet.</p></div></section>
+    <section class="step"><div class="num">3</div><div class="body">
+      <div class="head"><span class="label">Enable</span><span class="chip">plugins enable</span></div>
+      <p>Enable writes plugins-enabled.json. Workspace plugins are refused.</p></div></section>
+    <section class="step"><div class="num">4</div><div class="body">
+      <div class="head"><span class="label">Activate</span><span class="chip">/vertical &lt;id&gt;</span></div>
+      <p>Prompt, permission profile and bridges join one session.</p></div></section>
+    <section class="step"><div class="num">5</div><div class="body">
+      <div class="head"><span class="label">Render</span><span class="chip">panel JSON</span></div>
+      <p>A declared command or zero-arg MCP tool sends bounded JSON.</p></div></section>
+  </div></main>
+  <div class="take">MCP bridges run with the daemon user's filesystem permissions.</div>
+</div>
+<div class="card" id="card-tr" lang="tr">
+  <div class="bar"><div class="kicker">fcode · dikey paket yaşamı</div><h1>Manifestten etkin oturum paneline</h1></div>
+  <main><div class="list">
+    <section class="step"><div class="num">1</div><div class="body">
+      <div class="head"><span class="label">Manifest</span><span class="chip">fcode-plugin.toml</span></div>
+      <p>Yetkiler, modlar, komutlar ve MCP köprüleri tek klasörde.</p></div></section>
+    <section class="step"><div class="num">2</div><div class="body">
+      <div class="head"><span class="label">Keşif</span><span class="chip">plugins list</span></div>
+      <p>Kullanıcı eklentisi kapalı başlar ve henüz çalışmaz.</p></div></section>
+    <section class="step"><div class="num">3</div><div class="body">
+      <div class="head"><span class="label">Etkinleştir</span><span class="chip">plugins enable</span></div>
+      <p>Durum plugins-enabled.json dosyasına yazılır; çalışma alanı reddedilir.</p></div></section>
+    <section class="step"><div class="num">4</div><div class="body">
+      <div class="head"><span class="label">Oturumda aç</span><span class="chip">/vertical &lt;id&gt;</span></div>
+      <p>İstem, izin profili ve köprüler tek oturuma eklenir.</p></div></section>
+    <section class="step"><div class="num">5</div><div class="body">
+      <div class="head"><span class="label">Göster</span><span class="chip">panel JSON</span></div>
+      <p>Tanımlı komut ya da sıfır argümanlı MCP aracı sınırlı JSON gönderir.</p></div></section>
+  </div></main>
+  <div class="take">MCP köprüleri daemon kullanıcısının dosya izinleriyle çalışır.</div>
+</div>
+</body></html>
