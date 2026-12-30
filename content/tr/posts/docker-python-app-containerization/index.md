@@ -1,7 +1,8 @@
 ---
 title: "Docker ile Python Uygulaması: uv ve Multi-Stage Build"
-description: "Docker ile Python uygulamasını uv, multi-stage build, root olmayan kullanıcı, healthcheck ve Compose ile üretime hazır hale getirmek için pratik bir rehber."
+description: "Üretime hazır Python Dockerfile'ı: uv kilit dosyasından kurar, uygulama root olmadan çalışır, CMD exec formunda, yığını Compose ayağa kaldırır. Sayılar ölçüldü."
 date: 2024-10-14T09:30:00+03:00
+lastmod: 2026-12-30T05:40:00+03:00
 slug: "docker-ile-python-uygulamasi-containerization"
 postType: guide
 tags: ["docker", "python", "devops", "ci-cd"]
@@ -10,13 +11,9 @@ coverAlt: "Python uygulamasının builder ve runtime aşamalarına ayrılmış D
 draft: false
 ---
 
-Docker ile Python uygulaması paketlemek ilk bakışta üç satırlık bir iş: `FROM python`, `COPY . .`, `pip install`. Çalışır da. Sorun birkaç hafta sonra çıkar: imaj 1 GB'a yaklaşmıştır, her kod değişikliğinde bütün bağımlılıklar baştan kurulur, uygulama root olarak çalışır ve `docker stop` dediğinizde konteyner 10 saniye bekleyip zorla öldürülür.
+Üretime giden bir Python Dockerfile'ının dört işi var: kurulumu commit'lenmiş bir kilit dosyasından yapmak, derleme araçlarını son imajın dışında tutmak, uygulamayı root olmayan kullanıcıyla çalıştırmak ve SIGTERM'e temiz kapanarak cevap vermek. Kendi FastAPI servislerimde ve botlarımda bu düzeni kullanıyorum. Buradaki her komutu 2026-12-30'da tekrar çalıştırdım, gerçek çıktıları yapıştırdım. Sürümler: Docker 29.10.2, Compose v5.8.1, uv 0.14.0, `python:3.14-slim` (Python 3.14.11), FastAPI 0.170.4, uvicorn 0.58.0. Kurduğum imaj 206 MB.
 
-Bu yazıda kendi FastAPI servislerim ve botlarım için kullandığım Dockerfile düzenini anlatıyorum. Bağımlılıkları [uv](https://docs.astral.sh/uv/) ile kuruyorum, imajı iki aşamada derliyorum ve yerelde Docker Compose ile ayağa kaldırıyorum. Örnekler Python 3.14 ve uv 0.13 ile yazıldı.
-
-## Proje yapısı
-
-Örnek proje şöyle:
+## Kilit dosyasını repoya koy
 
 ```text
 .
@@ -30,11 +27,17 @@ Bu yazıda kendi FastAPI servislerim ve botlarım için kullandığım Dockerfil
 └── compose.yaml
 ```
 
-`uv.lock` dosyası repoda durmalı. Docker build sırasında bu dosyadan kurulum yaptığımız için yerelde ve imajda birebir aynı paket sürümleri olur. Poetry'den uv'ye geçiş konusunu [uv ve Poetry karşılaştırmamda](/posts/poetry-python-proje-yonetimi/) ayrıca ele aldım.
+```toml {title="pyproject.toml"}
+[project]
+name = "demo"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.170", "uvicorn>=0.58"]
+```
 
-`app/main.py` en basit haliyle bir health endpoint'i içeriyor:
+`uv lock` her şeyi bir kez çözer. İmaj `uv.lock` dosyasından kurulum yaptığı için sizin makinenizde de konteyner de birebir aynı sürümler çalışır; kilit dosyam `fastapi==0.170.4` ve `uvicorn==0.58.0` dedi. Uygulamaya bu yazı için sadece bir health endpoint'i gerekiyor:
 
-```python
+```python {title="app/main.py"}
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -45,9 +48,9 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 ```
 
-## Önce .dockerignore
+## Build neyi görüyorsa `.dockerignore` onu belirler
 
-Build context, `docker build` çalıştığında BuildKit'e gönderilen dosyaların tamamı. `.dockerignore` yoksa `.git` klasörü, yereldeki `.venv` ve en kötüsü `.env` dosyanız da gider. `COPY . .` kullanan bir Dockerfile'da bu dosyalar imajın içine girer.
+Build context, `docker build`'ün BuildKit'e gönderdiği her şeydir. `.dockerignore` yoksa `.git` klasörü, yereldeki `.venv` ve en kötüsü `.env` de gider. `COPY . .` kullanan bir Dockerfile'da bunlar imajın içine girer.
 
 ```text
 .git
@@ -62,19 +65,23 @@ Dockerfile
 compose.yaml
 ```
 
-Yereldeki `.venv` özellikle önemli. Sizin işletim sisteminize göre derlenmiş paketler içerir ve Linux imajında işe yaramaz.
+Yereldeki `.venv` sizin işletim sisteminize göre derlenmiş paketler içerir; Linux imajında işe yaramaz. Context klasörümde gerçekten içinde veritabanı şifresi olan bir `.env` duruyordu. Build'den sonra `docker exec api sh -c "ls /app"` tek satır yazdırdı: `app`. Hiçbir şey sızmadı.
 
-## Base imaj seçimi: slim, alpine değil
+## full değil slim, Alpine da değil
 
-Tam `python:3.14` imajı derleyiciler ve geliştirme kütüphaneleriyle birlikte geldiği için 1 GB civarında. `python:3.14-slim` aynı Debian tabanını kullanır ama bu araçların çoğunu içermez, bu yüzden çok daha küçüktür.
+Aynı makinede `docker image inspect -f "{{.RepoTags}} {{.Size}}"` çıktısı:
 
-Alpine daha da küçük görünür ama Python için genelde kötü bir takas. Alpine glibc yerine musl kullanır. PyPI'daki pek çok paketin hazır wheel'i ya yoktur ya da musl için ayrı derlenmiştir. Wheel bulunamayınca pip veya uv paketi kaynak koddan derlemeye çalışır, build uzar ve derleyici kurmanız gerekir. Ben bu yüzden `slim` ile başlıyorum.
+```text
+[python:3.14-slim]  179535095
+[python:3.14]      1620159359
+[demo:1a2b3c4]      205769579
+```
+
+Tam `python:3.14` imajı derleyici ve başlık dosyalarıyla geliyor, 1.6 GB. `python:3.14-slim` aynı Debian tabanını kullanıyor ama o yükün çoğu yok: 180 MB. Alpine daha da küçük ama musl kullanıyor, glibc değil. PyPI'daki birçok paketin musl wheel'i yok; wheel olmayınca uv kaynaktan derliyor, yavaş yavaş, imajın içine bir derleyici kurarak. Ben `slim` ile başlıyorum.
 
 ## uv ile multi-stage Dockerfile
 
-Fikir basit: bağımlılıkları bir "builder" aşamasında kurup sanal ortamı (`.venv`) hazırlıyorum. Son imaja yalnızca bu sanal ortamı ve uygulama kodunu kopyalıyorum. uv binary'si, önbellek dosyaları ve varsa derleyiciler builder'da kalıyor.
-
-Aşağıdaki kart iki aşamayı karşılaştırıyor: runtime aşamasına builder'dan yalnızca `.venv` geçiyor.
+Builder aşaması uv'yi çalıştırır, önbelleğini ve araçlarını kendinde tutar. Runtime aşaması yalnızca sanal ortamı ve kodu alır.
 
 ![Builder aşaması uv sync ile /app/.venv'i kuruyor, uv ve önbellek orada kalıyor; runtime aşaması yalnızca .venv'i ve app/'i alıyor](img/docker-stages.webp "Son imaja yalnızca sanal ortam ve uygulama kodu giriyor")
 
@@ -83,7 +90,7 @@ Aşağıdaki kart iki aşamayı karşılaştırıyor: runtime aşamasına builde
 
 FROM python:3.14-slim AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -119,44 +126,71 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-Satır satır gidersek:
-
-- `COPY --from=ghcr.io/astral-sh/uv:0.13.5` uv'yi resmi imajdan tek binary olarak alır. Sürümü sabitliyorum, `latest` kullanırsam iki farklı günde alınan build'ler farklı uv sürümüyle çalışabilir.
-- `UV_COMPILE_BYTECODE=1` paketleri kurarken `.pyc` dosyalarını da üretir. Konteyner ilk açılışta bu işi yapmak zorunda kalmaz.
-- `UV_LINK_MODE=copy` önbellek mount'u ayrı bir dosya sisteminde olduğu için gereken bir ayar. Yoksa uv hardlink kuramadığı için uyarı basar.
-- `UV_PYTHON_DOWNLOADS=0` uv'nin kendi Python'unu indirmesini engeller. İki aşama da imajdaki `/usr/local/bin/python` ile çalışır, böylece kopyaladığım `.venv` runtime aşamasında da geçerli kalır.
-- `--mount=type=cache` uv önbelleğini build'ler arasında saklar. `uv.lock` değiştiğinde bile önceden indirilmiş paketler tekrar indirilmez.
-- `--mount=type=bind` ile `pyproject.toml` ve `uv.lock` yalnızca o komut süresince görünür. Katmana kopyalanmazlar.
-- `--locked` lock dosyası `pyproject.toml` ile uyuşmuyorsa build'i durdurur. Birinin lock'u güncellemeyi unuttuğunu CI'da öğrenirsiniz.
-- `--no-install-project` projenin kendisini paket olarak kurmaz, yalnızca bağımlılıkları kurar. Kodu zaten ayrı bir `COPY` ile alıyorum.
-
-Önbellek mount'u ve `UV_LINK_MODE` ayarı, uv belgelerindeki Docker rehberinin önerdiği düzenle aynı:
+- `COPY --from=ghcr.io/astral-sh/uv:0.14.0` uv binary'sini [resmi distroless imajdan](https://docs.astral.sh/uv/guides/integration/docker/) alır. `latest` yerine sürüm sabitlemek iyi: iki farklı gündeki build aynı uv'yi kullanır.
+- `UV_COMPILE_BYTECODE=1` kurulum sırasında `.pyc` üretir; konteyner ilk açılışta bu işi yapmaz.
+- Önbellek mount'u ayrı bir dosya sisteminde, uv oradan hardlink kuramaz. `UV_LINK_MODE=copy` [uv Docker rehberinin](https://docs.astral.sh/uv/guides/integration/docker/#caching) önerisi bu; yoksa her build uyarı basar.
+- `UV_PYTHON_DOWNLOADS=0` uv'yi imajın kendi Python'unu kullanmaya zorlar. Kopyaladığım `.venv` runtime aşamasında da bu yüzden çalışıyor.
+- `--mount=type=bind` satırları `pyproject.toml` ve `uv.lock`'ı bir katmana kopyalamadan yalnızca o komuta gösterir. `--no-install-project` sadece bağımlılıkları kurar; kod zaten `COPY` ile geliyor.
 
 ![uv belgelerinin Caching bölümü: RUN --mount=type=cache,target=/root/.cache/uv ile uv sync ve UV_LINK_MODE=copy açıklaması](img/uv-docs-cache-mount.webp "uv Docker rehberindeki önbellek mount'u. Kaynak: Astral, uv belgeleri")
 
-Uygulamanız `psycopg` veya `cryptography` gibi derleme gerektiren bir paketi kaynaktan kuruyorsa `build-essential` ve ilgili `-dev` paketlerini yalnızca builder aşamasına ekleyin. Runtime aşamasına sadece çalışma zamanı kütüphanesi (örneğin `libpq5`) gerekir. Çoğu popüler paketin artık hazır wheel'i olduğu için ben bu adıma nadiren ihtiyaç duyuyorum.
+Bir paket kaynaktan derleniyorsa (eski `psycopg` kurulumları gibi) `build-essential`'ı yalnızca builder aşamasına ekle. Artık popüler paketlerin çoğu hazır wheel dağıtıyor; bu adıma nadiren ihtiyaç duyuyorum.
 
-## Katman önbelleği neden önemli
+## --locked bayat kilit dosyasını yakalar
 
-Docker her talimatı bir katman olarak saklar ve bir talimatın girdisi değişmediyse o katmanı yeniden kullanır. Yukarıdaki düzende bağımlılık katmanı yalnızca `uv.lock` veya `pyproject.toml` değişince yeniden oluşur. `app/main.py` dosyasında bir satırı değiştirdiğinizde sadece son `COPY` katmanı yenilenir. Build birkaç saniyede biter.
+`pyproject.toml`'a `httpx` ekledim, `uv lock`'u unuttum, Dockerfile'daki kurulum komutunu çalıştırdım:
 
-İlk örnekteki gibi `COPY . .` en başta yapılırsa herhangi bir dosya değişikliği bütün bağımlılık kurulumunu geçersiz kılar. Günde onlarca kez build alınan bir projede bu fark ciddi zaman demek.
+```text
+error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.
+  cause: Requirements for `demo==0.1.0` differ; added: httpx>=0.28
 
-## Root olmayan kullanıcı ve sinyaller
+hint: To update the lockfile, run `uv lock`.
+```
 
-Konteyner içindeki süreç varsayılan olarak root çalışır. Uygulamanızda bir uzaktan kod çalıştırma açığı varsa saldırgan konteyner içinde root olur. `useradd --system` ile ayrı bir kullanıcı açıp `USER app` demek bu riski azaltan en ucuz adım.
+Çıkış kodu 1. Eksik `uv lock` üretimde değil CI'da öğrenilir.
 
-`CMD` satırını exec formunda (JSON dizi) yazmak da önemli. `CMD uvicorn app.main:app` gibi shell formu kullanırsanız PID 1 `/bin/sh` olur ve `docker stop` ile gelen SIGTERM uvicorn'a ulaşmayabilir. Sonuç: Docker 10 saniye bekler, sonra SIGKILL gönderir. Bu konuyu, Kubernetes ve systemd tarafıyla birlikte [zarif kapanış yazımda](/posts/zarif-kapanis-sinyal-isleme/) ayrıntılı anlattım.
+## Bir satır değiştir, saniyeler içinde rebuild et
 
-## Healthcheck: curl olmadan
+Docker, girdisi değişmemiş katmanı önbellekten reuse eder. Bağımlılık katmanı yalnızca `uv.lock` ve `pyproject.toml`'a bağlı; `app/main.py`'de tek satır değiştirmek son `COPY` katmanını tazeler. `main.py`'e boş bir satır ekleyip yeniden build ettim:
 
-Eski Dockerfile'larda sık gördüğüm satır `CMD curl -f http://localhost/health || exit 1`. Slim imajda `curl` yok, bu yüzden bu healthcheck sürekli başarısız olur ve konteyner `unhealthy` görünür. Sırf bunun için curl kurmak yerine imajda zaten olan Python'u kullanıyorum. `urlopen` 2xx dışında bir yanıt aldığında ya da bağlanamadığında exception fırlatır, süreç sıfırdan farklı kodla çıkar ve Docker bunu başarısız kontrol sayar.
+```text
+#10 [builder 4/4] RUN --mount=type=cache ... uv sync --locked ...
+#10 CACHED
+#13 [builder 2/4] COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
+#13 CACHED
+#15 [runtime 4/5] COPY --from=builder --chown=app:app /app/.venv /app/.venv
+#15 CACHED
+#16 [runtime 5/5] COPY --chown=app:app app/ ./app/
+```
 
-Bir not: Kubernetes, Dockerfile'daki `HEALTHCHECK` talimatını kullanmaz. Orada aynı endpoint'i liveness ve readiness probe olarak tanımlamanız gerekir. Detaylar [Kubernetes yazımda](/posts/kubernetes-container-orkestrasyon/).
+Saf hâldeki gibi `COPY . .` en başta olursa her dosya değişikliği bağımlılık kurulumunu patlatır.
 
-## Docker Compose ile yerel ortam
+## Root olmayan kullanıcı ve ulaşan sinyaller
 
-Uygulamanın yanında genelde bir PostgreSQL, bazen Redis olur. Bunları elle kurmak yerine `compose.yaml` kullanıyorum. Compose dosyalarının başındaki `version: "3.8"` satırı artık gereksiz. Güncel `docker compose` eklentisi bu alanı yok sayar ve uyarı basar, o yüzden yazmıyorum.
+Aksini belirtmezseniz konteynerdeki süreç root çalışır. Uygulamanız bir uzaktan kod çalıştırma açığı taşıyorsa saldırgan konteynerin içinde root olur. System kullanıcısı açıp `USER app` yazmak bu risk için en ucuz önlem. Çalışan konteynerde `whoami` çıktısı `app`, `python -V` çıktısı `Python 3.14.11` oldu; `cat /proc/1/cmdline` PID 1'de bizzat uvicorn'u gösterdi.
+
+uvicorn'u PID 1'e koyan şey `CMD`'nin exec formu. Shell formu oraya bir kabuk koyar ve kabuk, `docker stop`'un gönderdiği SIGTERM'i yutabilir. İkisini de ölçtüm:
+
+```text
+docker stop api      # exec-form CMD   -> ~2 s'de kapandı, çıkış kodu 0
+docker stop apiland  # CMD echo "x" && uvicorn ...  -> 10 s, SIGKILL, çıkış kodu 137
+```
+
+Tek komutluk shell formu, kabuk uygulamayı `exec`'ederse sıyırebilir; bu kabuğun sürümüne bağlı bir piyango. Buna güvenme, JSON diziyi yaz. Konunun Kubernetes ve systemd tarafını [zarif kapanış yazımda](/posts/zarif-kapanis-sinyal-isleme/) anlattım.
+
+## curl kullanmayan healthcheck
+
+`CMD curl -f http://localhost/health || exit 1` çok görülen satır; slim imajda `curl` olmadığı için sonsuza kadar başarısız olur ve konteyner `unhealthy` görünür. Python imajda zaten var; `urlopen` 2xx dışı yanıtta ya da bağlantı kurulamayınca patlıyor. `docker run`'dan ~40 saniye sonra `docker inspect` şunu yazdı:
+
+```text
+health: healthy checks=2
+```
+
+Kubernetes Dockerfile'daki `HEALTHCHECK` talimatını yok sayar. Orada aynı endpoint'i liveness ve readiness probe olarak tanımlarsın; detaylar [Kubernetes yazımda](/posts/kubernetes-container-orkestrasyon/).
+
+## Compose yığını ayağa kaldırır, bir tuzakla
+
+PostgreSQL'i makineme kurmuyorum; `compose.yaml` çalıştırıyor. Eski dosyalardaki `version: "3.8"` satırı artık gereksiz: Compose v5.8.1 ``the attribute `version` is obsolete, it will be ignored`` uyarısını basıyor.
 
 ```yaml {title="compose.yaml"}
 services:
@@ -192,33 +226,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 40s
 
 volumes:
   pgdata:
 ```
 
-Bu dosyada üç şey işime yarıyor:
+Tuzak `start_period`; yanarak buldum. Boş volume ile Postgres açılışta init scriptlerini geçici bir sunucuda çalıştırır. `pg_isready -d app` o tüm faz boyunca başarısız olur, çünkü `app` veritabanı henüz yoktur. Benim makinemde init 80 saniye sürdü, kontrol üst üste 10 kez düştü, Compose API'yi başlatmadı: `condition "service_healthy" of service "db" not met`. `start_period` içindeki başarısızlıklar `retries` sayacına işlemez; sonrasındaki ilk başarılı kontrol konteyneri healthy yapar. Bu satır olmadan boş bir repoda ilk `docker compose up` denemem hiç ayağa kalkmadı.
 
-1. `depends_on` ile `condition: service_healthy` API'nin, Postgres gerçekten bağlantı kabul etmeye başlayana kadar beklemesini sağlar. Yalnızca `depends_on: [db]` yazmak konteynerin başlamasını bekler, veritabanının hazır olmasını beklemez.
-2. `POSTGRES_PASSWORD` aynı klasördeki `.env` dosyasından okunur. Şifre Compose dosyasına yazılmaz ve `.dockerignore` sayesinde imaja da girmez.
-3. `develop.watch` ile `docker compose up --watch` çalıştırdığınızda `app/` altındaki değişiklikler konteynere senkronize edilir, `uv.lock` değişince imaj yeniden derlenir. Kod değişikliği için uvicorn'u `--reload` ile çalıştıran ayrı bir geliştirme komutu da tanımlayabilirsiniz.
+`depends_on` + `condition: service_healthy` işini yaptı: db 02:04:28'de başladı, API bekledi, 02:05:54'te o da başladı. `POSTGRES_PASSWORD` Compose dosyasının yanındaki `.env`'den geliyor; `.dockerignore` o dosyayı imajdan uzak tutuyor. `docker compose watch`, `app/` altındaki değişiklikleri çalışan konteynere senkronluyor: `main.py`'e bir işaret yorumu ekledim, `docker exec ... grep` saniyeler içinde konteynerin içinde buldu. `uv.lock` değişirse sync yerine rebuild tetikleniyor.
 
-## CI'da build ve etiketleme
+## CI'da imaja SHA etiketi ver
 
-İmajları yerelde değil CI'da derleyip bir registry'ye gönderiyorum. Her imaja commit SHA'sını etiket olarak veriyorum. `latest` etiketi "en son push edilen" demek. Üretimde hangi kodun çalıştığını ya da neye geri döneceğinizi söylemez. SHA etiketiyle bir deploy'u geri almak, önceki SHA'yı yeniden çalıştırmaktan ibaret.
-
-GitHub Actions'ta `docker/build-push-action` ile GHCR'a push eden, BuildKit önbelleğini GitHub Actions cache'inde tutan tam bir pipeline'ı [GitHub Actions CI/CD yazımda](/posts/github-actions-cicd-pipeline/) paylaştım.
+`latest` "en son push edilen" demek. Üretimde neyin çalıştığını ya da neye döneceğini söylemez. Build'i CI'da yapıp her imaja commit SHA'sını etiketliyorum; rollback önceki SHA'yı yeniden dağıtmak. `docker/build-push-action` ve BuildKit önbellekli tam pipeline [GitHub Actions CI/CD yazımda](/posts/github-actions-cicd-pipeline/).
 
 ## Üretime çıkmadan önce kontrol listesi
 
 - `.dockerignore` içinde `.env`, `.git` ve `.venv` var mı?
 - Base imaj ve uv sürümü sabitlenmiş mi?
-- Uygulama root olmayan bir kullanıcıyla mı çalışıyor?
-- `CMD` exec formunda mı, uygulama SIGTERM'i yakalıyor mu?
-- Loglar dosyaya değil stdout'a mı yazılıyor? `PYTHONUNBUFFERED=1` çıktının gecikmeden görünmesini sağlar.
-- Konteynere bellek ve CPU limiti verildi mi? Compose'da `deploy.resources.limits`, Kubernetes'te `resources.limits` ile.
-- İmaj SHA ile mi etiketleniyor?
+- Uygulama root olmayan kullanıcıyla mı çalışıyor?
+- `CMD` exec formunda mı, testlerinde `docker stop` çıkış kodu 0 mı?
+- Loglar stdout'a mı gidiyor? `PYTHONUNBUFFERED=1` Python'un tampon yapmasını engeller.
+- Compose'daki her kritik serviste `start_period` var mı?
 
-## Sırada ne var
-
-Bu düzeni yeni bir projeye taşırken genelde yalnızca `CMD` satırını ve kopyalanan klasörü değiştiriyorum. Bir sonraki adım olarak uv'nin [Docker entegrasyon rehberine](https://docs.astral.sh/uv/guides/integration/docker/) göz atabilir, sonra aynı imajı [Kubernetes üzerinde](/posts/kubernetes-container-orkestrasyon/) çalıştırmayı deneyebilirsiniz.
+Referans uv'nin [Docker entegrasyon rehberi](https://docs.astral.sh/uv/guides/integration/docker/); aynı imajı [Kubernetes üzerinde](/posts/kubernetes-container-orkestrasyon/) çalıştırmak doğal sonraki adım.
