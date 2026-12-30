@@ -1,61 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 680" role="img" aria-labelledby="title desc">
-  <title id="title">fcode shell gate and operating system sandboxes</title>
-  <desc id="desc">An agent run_command request passes a shell allowlist and helper, then enters Landlock, Seatbelt or AppContainer; setup failure exits 126.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1080" role="img" aria-labelledby="title desc">
+  <title id="title">fcode command gate and sandboxes</title>
+  <desc id="desc">A requested command passes the allowlist and helper; inside the sandbox it runs, without one it stops at exit 126.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#e5484d"/>
     </marker>
   </defs>
-  <rect width="980" height="680" rx="16" fill="#090d12"/>
-  <rect x="1" y="1" width="978" height="678" rx="15" fill="none" stroke="#1e2935"/>
+  <rect width="700" height="1080" rx="16" fill="#090d12"/>
+  <rect x="1" y="1" width="698" height="1078" rx="15" fill="none" stroke="#1e2935"/>
   <g font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace">
-    <text x="24" y="44" fill="#f4f5f7" font-size="22" font-weight="700">fcode shell boundary: fail closed</text>
-    <text x="24" y="70" fill="#a3b0be" font-size="14">v1.0.10 security model · checked 2026-12-30 · ftooling.dev/fcode/security</text>
-    <line x1="24" y1="86" x2="956" y2="86" stroke="#1e2935"/>
+    <text x="28" y="48" fill="#f4f5f7" font-size="34" font-weight="700">Wrong command or not,</text>
+    <text x="28" y="88" fill="#f4f5f7" font-size="34" font-weight="700">your computer stays safe</text>
+    <text x="28" y="120" fill="#a3b0be" font-size="24">v1.0.10 · ftooling.dev/fcode/security</text>
+    <line x1="28" y1="140" x2="672" y2="140" stroke="#1e2935"/>
 
-    <rect x="260" y="104" width="460" height="52" rx="8" fill="#131b24" stroke="#2c3a4a"/>
-    <text x="490" y="136" fill="#f4f5f7" font-size="16" text-anchor="middle">agent asks: run_command</text>
-    <path d="M 490 156 V 184" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="90" y="160" width="520" height="64" rx="8" fill="#131b24" stroke="#2c3a4a"/>
+    <text x="350" y="200" fill="#f4f5f7" font-size="28" text-anchor="middle">agent asks: run_command</text>
+    <path d="M 350 224 V 252" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
 
-    <rect x="140" y="188" width="540" height="68" rx="8" fill="#131b24" stroke="#e5484d" stroke-width="1.5"/>
-    <text x="410" y="216" fill="#f4f5f7" font-size="15" text-anchor="middle">shell gate: bare allowlist · no interpreters · no curl/wget</text>
-    <text x="410" y="240" fill="#a3b0be" font-size="13" text-anchor="middle">destructive patterns rejected · sanitized env · 180 s timeout</text>
+    <rect x="50" y="256" width="600" height="96" rx="8" fill="#131b24" stroke="#e5484d" stroke-width="1.5"/>
+    <text x="350" y="294" fill="#f4f5f7" font-size="26" text-anchor="middle">1 · allowlist</text>
+    <text x="350" y="326" fill="#a3b0be" font-size="24" text-anchor="middle">bare name · no interpreters · no curl/wget</text>
 
-    <rect x="720" y="188" width="230" height="68" rx="8" fill="#1a1114" stroke="#e5484d"/>
-    <text x="835" y="216" fill="#ff6b70" font-size="14" text-anchor="middle">denied before launch</text>
-    <text x="835" y="238" fill="#a3b0be" font-size="12" text-anchor="middle">no process starts</text>
-    <path d="M 680 222 H 714" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M 350 352 V 380" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="90" y="384" width="520" height="64" rx="8" fill="#131b24" stroke="#2c3a4a"/>
+    <text x="350" y="424" fill="#f4f5f7" font-size="26" text-anchor="middle">2 · sandbox-exec helper</text>
 
-    <path d="M 410 256 V 286" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
-    <rect x="140" y="290" width="540" height="52" rx="8" fill="#131b24" stroke="#2c3a4a"/>
-    <text x="410" y="322" fill="#f4f5f7" font-size="15" text-anchor="middle">fcode-daemon sandbox-exec helper</text>
+    <path d="M 350 448 V 476" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="480" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="518" fill="#f4f5f7" font-size="27" text-anchor="middle">Linux · Landlock</text>
+    <text x="350" y="550" fill="#a3b0be" font-size="24" text-anchor="middle">writes: workspace + read-only roots</text>
 
-    <path d="M 410 342 V 366 H 175 V 390" fill="none" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
-    <path d="M 410 366 V 390" fill="none" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
-    <path d="M 410 366 H 805 V 390" fill="none" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M 350 564 V 592" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="596" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="634" fill="#f4f5f7" font-size="27" text-anchor="middle">macOS · Seatbelt</text>
+    <text x="350" y="666" fill="#a3b0be" font-size="24" text-anchor="middle">writes: workspace + .fcode-tmp</text>
 
-    <rect x="30" y="394" width="290" height="128" rx="8" fill="#131b24" stroke="#1e2935"/>
-    <text x="175" y="422" fill="#f4f5f7" font-size="15" font-weight="700" text-anchor="middle">Linux · Landlock</text>
-    <text x="175" y="450" fill="#a3b0be" font-size="12" text-anchor="middle">writes limited to workspace</text>
-    <text x="175" y="470" fill="#a3b0be" font-size="12" text-anchor="middle">and read-only system roots</text>
-    <text x="175" y="500" fill="#7c8a99" font-size="12" text-anchor="middle">path policy stays fail-closed</text>
+    <path d="M 350 680 V 708" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="712" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="750" fill="#f4f5f7" font-size="27" text-anchor="middle">Windows · AppContainer</text>
+    <text x="350" y="782" fill="#a3b0be" font-size="24" text-anchor="middle">writes: workspace + scoped temp</text>
 
-    <rect x="345" y="394" width="290" height="128" rx="8" fill="#131b24" stroke="#1e2935"/>
-    <text x="490" y="422" fill="#f4f5f7" font-size="15" font-weight="700" text-anchor="middle">macOS · Seatbelt</text>
-    <text x="490" y="450" fill="#a3b0be" font-size="12" text-anchor="middle">writes allowed only in</text>
-    <text x="490" y="470" fill="#a3b0be" font-size="12" text-anchor="middle">workspace, .fcode-tmp, devices</text>
-    <text x="490" y="500" fill="#7c8a99" font-size="12" text-anchor="middle">SSH/cloud keys read denied</text>
+    <path d="M 350 796 V 824" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+    <rect x="50" y="828" width="600" height="92" rx="8" fill="#1b1710" stroke="#f59e0b"/>
+    <text x="350" y="862" fill="#fbb43b" font-size="27" text-anchor="middle">setup fails: exit 126</text>
+    <text x="350" y="894" fill="#fbb43b" font-size="24" text-anchor="middle">command never runs unprotected</text>
 
-    <rect x="660" y="394" width="290" height="128" rx="8" fill="#131b24" stroke="#1e2935"/>
-    <text x="805" y="422" fill="#f4f5f7" font-size="15" font-weight="700" text-anchor="middle">Windows · AppContainer</text>
-    <text x="805" y="450" fill="#a3b0be" font-size="12" text-anchor="middle">write ACLs: workspace + scoped temp</text>
-    <text x="805" y="470" fill="#a3b0be" font-size="12" text-anchor="middle">optional internetClient</text>
-    <text x="805" y="500" fill="#7c8a99" font-size="12" text-anchor="middle">kill-on-close Job Object</text>
-
-    <path d="M 410 342 V 552 H 540 V 578" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-    <rect x="140" y="582" width="700" height="46" rx="8" fill="#1b1710" stroke="#f59e0b"/>
-    <text x="490" y="610" fill="#fbb43b" font-size="14" text-anchor="middle">setup failure: exit 126 · command never runs unsandboxed</text>
-
-    <text x="24" y="654" fill="#a3b0be" font-size="12">Limits: build tools can run project scripts; the sandbox limits reach, it does not review code.</text>
+    <text x="350" y="956" fill="#a3b0be" font-size="24" text-anchor="middle">A sandbox limits reach,</text>
+    <text x="350" y="988" fill="#a3b0be" font-size="24" text-anchor="middle">it does not review code.</text>
+    <text x="350" y="1028" fill="#7c8a99" font-size="24" text-anchor="middle">fcode allowlist and sandbox</text>
   </g>
 </svg>

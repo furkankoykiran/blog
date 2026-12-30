@@ -1,59 +1,69 @@
 ---
-title: "fcode Tehlikeli Bir Shell Komutunu Nasıl Durduruyor?"
-description: "fcode izinli komutu işletim sistemi sandbox'ında çalıştırır: Landlock, Seatbelt veya AppContainer. Kurulum hatasında çıkış 126; sınırlar güvenlik sayfasında."
+title: "Yanlış Komut Çalışsa Bile Bilgisayarın Güvende Kalır mı?"
+description: "Kodlama ajanı yanlış komut çalıştırsa bile bilgisayarın nasıl güvende kalıyor? İşletim sisteminin koyduğu sınırlar ve senin deneyebileceğin küçük bir şey."
 date: 2026-12-30T01:10:00+03:00
 slug: "fcode-sandbox-guvenlik"
 postType: guide
 tags: ["security", "rust", "tooling", "open-source", "devops"]
 categories: ["Açık Kaynak"]
-coverAlt: "Ajan komutunun allowlist'ten geçip Landlock, Seatbelt veya AppContainer sandbox'ına girdiğini gösteren şema"
+coverAlt: "Ajan isteğinin izin listesinden geçip her işletim sistemindeki kum havuzuna girdiğini gösteren şema"
 draft: false
 ---
 
-fcode tehlikeli bir komutu doğrudan shell'e vermez. Ajanın çalıştırmak istediği program kısa bir allowlist'e uymak zorunda; izin verilen program da işletim sistemi sandbox'ının içinde çalışır: Linux'ta Landlock, macOS'ta Seatbelt, Windows'ta AppContainer. Sandbox yardımcısı yoksa veya kurulum başarısız olursa komut 126 koduyla çıkar ve korumasız hiç çalışmaz.
+Bir kodlama ajanı senin bilgisayarında komut çalıştırabilir. Yanlış komutu seçerse ne olur? fcode'da cevabı ajanın kendisi vermez. [Sınırları senin yerine işletim sistemin çeker](https://ftooling.dev/fcode/security). Ben fcode'u geliştiriyorum. Gel şimdi bir komutun nerede durduğuna birlikte bakalım.
 
-Bu anlatım tek bir `run_command` isteğini herkese açık v1.0.10 güvenlik modelinden geçiriyor. [Güvenlik sayfasının](https://ftooling.dev/fcode/security) kapılar, sandbox'lar ve aynı sayfanın yazdığı sınırlar hakkında söyledikleriyle sınırlı.
+## Önce isim listesi, sonra kum havuzu
 
-## Tehlikeli komut daha başlamadan durur
+Kum havuzu (sandbox), programın yalnızca izin verdiğin yere dokunabildiği bir alandır. fcode önce komutun adını kısa bir izin listesiyle karşılaştırır. Ajanın istediği her şey doğrudan komut satırına gitmez.
 
-Her yan etki daemon tarafındaki bir kapıdan geçiyor ve istek dağıtımdan önce journal'a yazılıyor. Shell kapısı dar:
+Listede `cargo`, `git`, `gh` gibi bildiğin araçlar var. `ls`, `cat`, `grep`, `rg`, `wc` ve `diff` de listede. Tam yolu yazamazsın. Çalışma alanının içindeki bir dosyayı da gösteremezsin.
 
-- Program düz bir allowlist adı olmak zorunda: `cargo`, `rustc`, `git`, `gh`, `just`, `make`, `pnpm`, `npm`, `ls`, `cat`, `grep`, `rg`, `od`, `wc`, `diff` gibi.
-- Mutlak yollar ve workspace içindeki binary'ler reddediliyor.
-- `bash`, `sh`, `cmd`, `powershell`, `python`, `node`, `perl`, `ruby`, `php` gibi doğrudan yorumlayıcılar ve `curl`, `wget` varsayılan olarak yasak.
-- `FCODE_SHELL_ALLOWLIST` listeyi açıkça genişletiyor; virgülle ayrılmış adlar alıyor.
-- Yıkıcı desenler reddediliyor, alt sürecin ortamı temizleniyor ve komuta `kill_on_drop` ile sert 180 saniye zaman aşımı uygulanıyor.
+`bash`, `sh` ve `python` gibi yorumlayıcılar baştan yasak. `curl` ve `wget` de öyle; ağdan dosya indiremezsin. Listeyi açmak istersen bunu sen yaparsın: `FCODE_SHELL_ALLOWLIST` içine virgülle ayırarak ad eklersin.
 
-Oturum izin modları ayrıca kontrol ekliyor. `ask` modunda motor `ApprovalRequested` yazıyor ve Allow once, Allow session ya da Deny kararını bekliyor. Ret kararı dağıtımdan önce durduruyor. Sayfa izin modunun ve onayın sandbox'ın yerine geçmediğini söylüyor; ikisi de uygulanmaya devam ediyor.
+Yıkıcı bir komut kalıbı görürse fcode reddeder. Komutun çalıştığı sürece temiz bir ortam verir. Her komutun 180 saniyesi var. Süre dolunca süreç kapanır, arkada beklemez.
 
-Dosya araçları da yol politikasına uyuyor. Dağıtıcı var olan yolları `canonicalize` ile çözüyor, kanonik oturum workspace'i dışına çıkan traversal'ı reddediyor, kırık symlink'leri ve kök dışına giden symlink hedeflerini reddediyor ve yazmayı ancak yetkilendirmeden sonra yapıyor.
+Her iş önce günlüğe (journal) yazılır. Böylece ne istendiği sonradan da görünür. Durum `ask` ise motor çalıştırmadan önce sana sorar. Tek seferlik, oturumluk ya da ret diyebilirsin. Ret dersen komut hiç başlamaz.
 
-## Yardımcı komutu işletim sistemine teslim eder
+Dosyalarda da yol kontrolü var. Yol çalışma alanının dışına çıkarsa kapı kapanır. Bozuk bir sembolik bağlantı ya da dışarıyı gösteren bir bağlantı da reddedilir. Yazma ancak onaydan sonra olur.
 
-Yerel shell komutları `fcode-daemon sandbox-exec` yardımcısı üzerinden çalışıyor. Yardımcı, program başlamadan önce işletim sisteminin sınırlarını kuruyor:
+## Komut, işletim sisteminin kum havuzuna girer
 
-- Linux: Landlock yazmayı workspace'e ve salt okunur sistem köklerine sınırlıyor.
-- macOS: Seatbelt, `/usr/bin/sandbox-exec` üzerinden bir SBPL profili çalıştırıyor. Workspace, `workspace/.fcode-tmp` ve null/terminal aygıtları dışındaki her yere yazmayı reddediyor; SSH ve bulut kimlik klasörleriyle fcode config depolarının okunmasını engelliyor; `allow_network` false olduğunda ağı kapatıyor.
-- Windows: her workspace için bir AppContainer profili, yazma ACL'lerini yalnızca workspace ve kapsamlı geçici klasöre veriyor, isteğe bağlı `internetClient` yeteneğini ekliyor. `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` ile başlatıyor ve kapanınca sonlandıran Job Object ile temizliyor.
+İzin listesini geçen komut bir yardımcıya gider. Yardımcı, programı daha başlamadan kum havuzuna sokar. Senin iznin tek başına yetmez. İşletim sistemi de sınırları ayrıca tutar.
 
-![Komut shell allowlist'inden ve yardımcıdan geçip Landlock, Seatbelt veya AppContainer'a giriyor; kurulum hatası 126 ile çıkıyor](img/sandbox-gates.svg "Shell kapısı ve üç işletim sistemi sandbox'ı; kurulum hatası 126'da durur.")
+Linux'ta Landlock devreye girer: Linux'un kendi kum havuzu kuralı. Yazma yalnızca çalışma alanına ve salt okunur sistem köklerine olur. Sistem klasörlerinin içine yazılamaz.
 
-Windows'ta AppContainer'ın kendi profil deposuna ve `ALL APPLICATION PACKAGES` izni veren konumlara standart erişimi kalıyor. Sayfa, CI kaçış testinin workspace dışındaki normal kullanıcı geçici klasörlerinin reddedildiğini doğruladığını söylüyor.
+macOS'ta Seatbelt devreye girer: Apple'ın eski kum havuzu kuralı. Yazma çalışma alanında, `.fcode-tmp` klasöründe ve aygıt dosyalarında olur. SSH ve bulut anahtarları okunamaz. `allow_network` kapalıysa ağ da kapanır.
 
-## Başarısızlık ve iptal görünür kalır
+Windows'ta AppContainer devreye girer: Windows'un uygulamayı koyduğu dar kum havuzu. Yazma izni çalışma alanına ve ayrılmış geçici klasöre gider. İstersen `internetClient` yeteneğini açarsın.
 
-Eksik yardımcılar veya yerel sandbox kurulum hatası, komutu korumasız çalıştırmadan 126 koduyla çıkıyor. `FCODE_DENY_SHELL` da kapalı tarafa düşüyor: `0`, `false`, `no`, `off` veya `allow` dışındaki her değer shell'i kapatıyor.
+Kum havuzu kurulamazsa fcode komutu yine de çalıştırmaz. Yardımcı eksikse sonuç aynıdır. Komut 126 koduyla çıkar. Korumasız çalıştırma asla olmaz.
 
-İptal, işlem başladıktan sonra elinden gelenin en iyisiyle yapılıyor. Kesilen bir iş `indeterminate` olarak kapatılıyor ve bir daha çalıştırılmıyor. Senkron bir dosya değişikliği yine de tamamlanmış olabilir; journal geri alındığını iddia etmek yerine sonucun bilinmediğini yazıyor.
+![İstenen komut izin listesinden ve yardımcıdan geçiyor; kum havuzu kurulursa içeride, kurulamazsa 126 ile duruyor](img/sandbox-gates.svg "İzin listesi, yardımcı ve üç işletim sisteminin kum havuzu; kurulamazsa 126 ile durur.")
 
-## Güvenlik sayfasının yazdığı sınırlar
+Windows'ta bir ayrıntı kalıyor. AppContainer kendi profiline ve bazı ortak konumlara yine de erişebilir. Bu yüzden yazma sınırı çalışma alanı ve ayrılmış geçici klasör olarak kalır. Testler, sıradan kullanıcının geçici klasörlerine yazmanın reddedildiğini gösteriyor.
 
-Sayfa plan yaparken hesaba katılacak sınırları açıkça yazıyor. `cargo`, `pnpm`, `git` gibi izinli build araçları projenin kendi build betiklerini çalıştırabiliyor. Landlock, Seatbelt ve AppContainer dosya sistemi ve ağ erişimini sınırlıyor, ama kodu incelemiyor. Güvenilmeyen depolara güvenilmeyen girdi gibi davranmak ve karşıt kod için sanal makine ya da container kullanmak gerekiyor.
+## İş yarıda kalırsa ne olur?
 
-Windows'ta yukarıdaki AppContainer standart erişimi kalıyor; yani yazma sınırı workspace ve kapsamlı geçici klasör, profilin ulaşabildiği her konum değil. İptal de yukarıda anlatıldığı gibi bir işlemi belirsiz bırakabiliyor.
+Bazen komut başladıktan sonra kesilir. O zaman geri alma sözü verilmez. İş `indeterminate` olarak kapanır; yani sonucun bilinmediği yazılır. Aynı iş bir daha çalıştırılmaz.
 
-Model allowlist'i ve plugin yetenek sandbox'ı başka kapılar ekliyor; reddedilen bir çözüm ya da eksik yetenek, işlemi daha zayıf bir yola düşürmek yerine durduruyor. Sayfa bu sınırların v1.0.10 kodunda var olduğunu, yol haritasında olmadığını söylüyor.
+Dosyaya yazma çoktan bitmiş olabilir. Günlük bunu saklamaz, sonucu bilinmiyor diye yazar. Böylece gidip kendin kontrol edebilirsin.
 
-## Ayrıntılar ve ilgili yazılar
+`FCODE_DENY_SHELL` ayarı da sıkı durur. `0`, `false`, `no`, `off` ya da `allow` yazmadığın sürece komut çalıştırmak kapalıdır. Anlaşılmayan bir değer kabul edilmez.
 
-Tam sözleşme depodaki `docs/SECURITY_MODEL.md` dosyasında, özeti [fcode güvenlik sayfasında](https://ftooling.dev/fcode/security). İlgili okuma için [güvenlik ve API düzeltmelerine](/posts/security-api-fixes/) ve container'ın verdiği ek yalıtım için [Python uygulamasını Docker ile paketleme yazısına](/posts/docker-ile-python-uygulamasi-containerization/) bak.
+## Kum havuzu neyi çözmez?
+
+Kum havuzu erişimi sınırlar, kodu incelemez. İzinli `cargo`, `pnpm` ve `git` komutları projenin kendi derleme betiklerini çalıştırabilir. Bu yüzden yabancı bir depoyu güvenilmeyen girdi gibi gör.
+
+Düşmanca kod için sanal makine kullan. Ya da kodu bir kapsayıcının içinde çalıştır. Günlük hesabınla deneme.
+
+Model listesi ve eklenti yetenekleri ayrıca kontrol edilir. Bir şey reddedilirse iş orada durur. Daha zayıf bir yola düşülmez. Bu sınırlar v1.0.10 kodunda zaten var.
+
+## Sen neyi deneyebilirsin?
+
+Önce kendi izin listene bak. Gerçekten hangi derleme aracını kullanıyorsun? Hiç dokunmadıklarını listeden çıkar.
+
+Sonra yabancı bir depoyu tek seferlik bir makinede aç. Komutun nereye yazabildiğini gözünle gör. Sınırın nerede olduğunu o zaman anlarsın.
+
+Bütün ayrıntılar [fcode güvenlik sayfasında](https://ftooling.dev/fcode/security) duruyor. Uzun sözleşme depodaki `docs/SECURITY_MODEL.md` dosyasında.
+
+Ek yalıtım için [Python uygulamasını Docker ile paketleme](/posts/docker-ile-python-uygulamasi-containerization/) yazısına bak. Güvenlik tarafını merak edersen [güvenlik ve API düzeltmeleri](/posts/security-api-fixes/) yazısını da oku.
