@@ -1,6 +1,6 @@
 ---
 title: "How fcode's 1.27 ms Start and 4.1 MiB Memory Were Measured"
-description: "The 1.27 ms warm start and 4.1 MiB peak RSS on fcode's benchmark page come from a v1.0.6 CI run. Here is the method, how to repeat it and what the numbers omit."
+description: "The 1.27 ms start and 4.1 MiB peak memory come from one GitHub Actions job. See how to repeat it and what these numbers do not prove."
 date: 2026-12-30T01:00:00+03:00
 slug: "fcode-benchmark"
 postType: guide
@@ -10,53 +10,70 @@ coverAlt: "A dark chart comparing fcode's startup time and memory with larger op
 draft: false
 ---
 
-The 1.27 ms warm start and 4.1 MiB peak RSS on fcode's benchmark page come from a v1.0.6 CI run, and the page says no v1.0.10 run is recorded yet. One GitHub-hosted Ubuntu runner produced them in the same job as the other CLI tools. You can repeat the run with `bash scripts/bench-compare.sh`; the numbers cover `--version` startup and memory, not model runs.
+fcode starts in 1.27 milliseconds. [One blink](https://en.wikipedia.org/wiki/Blinking) takes about a hundred times longer, so your eye never catches that start. Startup and memory were recorded in one GitHub Actions job, and I develop fcode.
 
-Checked on 2026-12-30 against [the published benchmark page](https://ftooling.dev/fcode/benchmarks), this post walks through the method, the exact figures and the limits the page lists. The raw samples live in `benchmarks/results.json` in the repository.
+## How were these two numbers taken?
 
-## What the benchmark page measures
+CI is the automation that builds and tests your code on a fresh machine after every change. Nothing a previous run left behind reaches these numbers. Both were recorded on the same throwaway machine.
 
-Every number on the page comes from one CI job on GitHub-hosted runners, using a release build of the repository. Each tool ran in the same ephemeral job on the same OS and filesystem, inside an isolated temporary `HOME` or `USERPROFILE`. No developer workstation was involved.
+The `HOME` folder is where programs keep their settings and their cache. Since the measurement moves it to a temporary folder, every tool starts with default settings.
 
-The recorded run is from 2026-12-23T17:46:35Z on Ubuntu and 17:54:00Z on Windows, at commit `e1b15f2`. The Ubuntu runner was `ubuntu-latest` on Linux x86_64 with rustc 1.100.1 and hyperfine 2.0.0. The Windows runner was `windows-latest` on Windows x64 with rustc 1.100.1 and .NET `Stopwatch`.
+The tools ran in turn. Nothing a previous command left behind could change the result.
 
-![Two bar charts from the same CI run: fcode 1.27 ms warm --version and 4.1 MiB peak RSS, opencode 105.09 ms and 89.1 MiB](img/benchmark-bars.svg "fcode and opencode in the same v1.0.6 CI job; lower is better.")
+A developer machine never joins these runs. Every number comes from a machine built from scratch.
 
-Warm startup uses three warmups and ten runs on Ubuntu; cold startup uses five runs with no warmup. On Windows, startup uses .NET `Stopwatch`. The main figures are 1.27 ms for fcode's warm Ubuntu `--version`, 30.92 ms on Windows, and 4.1 MiB peak RSS on Ubuntu. Cold Ubuntu `--version` is 1.33 ms, and the installed Ubuntu binary is 26.6 MB.
+In the [same table](https://ftooling.dev/fcode/benchmarks) opencode takes 105.09 ms and fcode takes 1.27 ms. The two sit side by side in [that job's record](https://github.com/ftooling/fcode/actions/runs/51396888809).
 
-## How to repeat the same run
+The 4.1 MiB figure is the most memory the process held while it ran. That is RSS: the high mark the operating system sees for that process.
 
-The page lists the commands that produced the files. On Ubuntu, run the comparison script from the repository root:
+![One CI job comparing fcode at 1.27 ms and 4.1 MiB against opencode at 105.09 ms and 89.1 MiB](img/benchmark-bars.svg "fcode and opencode in the same v1.0.6 CI job; lower is better.")
+
+`--version` shows the version number and stops. It opens no project, reads no file and calls no model, so the measurement stays small and repeatable.
+
+## Warm start and cold start: what is the difference?
+
+Warm startup runs the command a few times first and only then takes the timing. The first run fills the file cache, so the second one is faster.
+
+Cold startup skips that warm-up, so the program is measured as if it had never been opened before. fcode reports both.
+
+The two values land very close to each other in this measurement. The file cache does not slow the start down.
+
+For someone opening a program for the first time, the cold start is the realistic one. After the second start the difference disappears. Day to day, the start time stays the same.
+
+[How many times it ran and how the timing was taken](https://ftooling.dev/fcode/benchmarks) are right there. The cold start has its own row, and the two stay close.
+
+## Can you get the same result?
+
+One line produces the file. Run it from the repository root:
 
 ```bash
 bash scripts/bench-compare.sh
 ```
 
-On Windows, the PowerShell script writes its own results file:
+It takes a few minutes and writes the raw samples into `benchmarks/results.json`. If a tool is missing, that row stays `N/A` and no number is guessed.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bench-compare-windows.ps1 `
-  -BinDir target\release -OutPath benchmarks\results-windows.json
-```
+The file keeps the time of every single run, so you can work out the median yourself. Running the measurement a second time will not change the first result.
 
-The page writes raw evidence to `benchmarks/results.json` and `benchmarks/harness-bench-v1.0.6.json`. Missing tools are marked `N/A (not installed)` or `N/A (install failed)` in the JSON and tables. They are never guessed. Keep the same OS and filesystem for both tools when you compare them.
+On Windows the counterpart is `scripts/bench-compare-windows.ps1`, which writes its own results file. Both tools must run on the same operating system or the comparison breaks.
 
-## The rival figure comes from the same job
+Your own machine will print a different number. What matters is keeping the method the same and knowing your own figure will differ. A different figure is expected, not a mistake.
 
-The startup table also lists other CLI tools measured in that CI job. On Ubuntu, opencode reports 105.09 ms warm `--version` and 89.1 MiB peak RSS, against fcode's 1.27 ms and 4.1 MiB. Those numbers come from the [same published table](https://ftooling.dev/fcode/benchmarks) and [CI run 51396888809](https://github.com/ftooling/fcode/actions/runs/51396888809), not from a separate test.
+What gets measured is the `--version` start and its memory. Model runs sit outside this measurement.
 
-The Windows column is separate. There, fcode's warm `--version` is 30.92 ms and opencode's is 174.26 ms. The page also shows binary and package sizes, cold startup rows and a feature table. The table is a comparison of surfaces, not a latency test for every feature.
+## Where do these numbers stop?
 
-## What the numbers do not say
+These numbers were taken on v1.0.6, and v1.0.10 has no recorded run yet. None of them is an estimate, all of them come from that job.
 
-First, the vintage is v1.0.6. The docs header shows v1.0.10, but the benchmark page says no benchmark run has been recorded on v1.0.10 yet. No number on the page is projected.
+Each figure comes from a single process started at a command line. They say nothing about the speed of individual features, and model thinking time is not counted.
 
-Second, `peak_rss_bytes` is the peak RSS of the CLI `--version` process, not a daemon idle-RSS claim. On Windows, npm shims resolve to the real runtime entry point, and thin launcher stubs are sampled across their child process tree. The daemon metrics are separate: 15.1 MiB idle and 16.1 MiB with ten sessions on Ubuntu.
+The runners are shared cloud machines, so absolute figures change when one is replaced. Compare the two values on one row instead.
 
-Third, these are single-process CLI measurements. The page says they are not a claim that every feature has the same latency. Micro-benchmarks measure only named code paths and exclude model inference latency.
+A single column on its own misleads. The comparison that counts happens on one machine, in one job.
 
-Finally, the runners are shared, burstable cloud VMs. Absolute numbers move with runner generation; the paired same-runner comparison is the claim. The page also has internal metrics such as 46,269 hash edits per second on Ubuntu, but those are not startup numbers.
+Everything outside startup has its own row. The background helper process, called a daemon, has its own measurement too. It is not part of the start time.
 
-## Where to read the rest
+The same numbers may not come back on another day. One run is not proof of general performance.
 
-The full environment table, cold startup rows, binary and package sizes, and the feature comparison are on [the fcode benchmarks page](https://ftooling.dev/fcode/benchmarks). For the measurement setup in a broader CI context, see [my GitHub Actions self-hosted runner guide](/en/posts/github-actions-self-hosted-runner/). For how to profile a slow program beyond startup, see [Python performance profiling](/en/posts/python-performance-profiling-optimization/).
+## What should I read next?
+
+[My GitHub Actions self-hosted runner guide](/en/posts/github-actions-self-hosted-runner/) goes into the CI arrangement behind this measurement. [My Python performance profiling post](/en/posts/python-performance-profiling-optimization/) takes on a program that stays slow after it starts.
