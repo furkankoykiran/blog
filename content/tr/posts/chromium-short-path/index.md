@@ -1,47 +1,45 @@
 ---
-title: "Chrome 8.3 Kısa Yoluyla Açılınca Çerezleri Neden Siliyor?"
-description: "Chrome'u Windows 8.3 kısa yoluyla bir kez açmak 20 çerezden 0'ını bırakıp eklentileri sıfırladı. Chromium kaydı açık; nedeni App-Bound Encryption yol kontrolü."
+title: "Chrome'u Kısa Yolla Açmak Çerezleri Siliyor"
+description: "Chrome'u Windows'un 8.3 kısa yoluyla bir kez açmak çerezleri silebilir. Kısayollarında PROGRA~1 ara, neden olduğunu öğren ve açık Chromium kaydına bak."
 date: 2026-12-30T01:20:00+03:00
 slug: "chromium-kisa-yol-cerezler"
 postType: contribution
 tags: ["security", "web", "tooling", "testing"]
 categories: ["Açık Kaynak"]
-coverAlt: "Chrome'un kısa yol başlatmasında 20 çerezin kaybolduğunu, uzun yolda 20'sinin kaldığını gösteren şema"
+coverAlt: "Kısa yolla başlatılan Chrome'da 20 çerezden 0'ı kalıyor; uzun yolda 20'si de duruyor"
 draft: false
 ---
 
-Chrome'u Windows'un 8.3 kısa yoluyla bir kez başlatmak çerezleri silebilir ve eklentileri sıfırlayabilir. Hata Chromium 601282989 kaydında açık; nedeni App-Bound Encryption içindeki bir bayt karşılaştırması. Bu yazı herkese açık üretim adımlarını, rakamları ve kısayollarda neye bakılacağını anlatıyor. Yalnızca Chromium kaydı ile ona bağlı herkese açık tekrar deposundaki bilgiler kullanılıyor; ikisine de 2026-12-30'da bakıldı.
+Chrome'u Windows'un 8.3 kısa yoluyla bir kez açmak çerezlerini silebilir ve eklentilerini sıfırlayabilir. Önce kendi kısayollarına bak: Windows'ta kısayola sağ tıkla, Özellikler penceresinde Hedef alanını oku. Orada `PROGRA~1` görüyorsan yolu uzun haliyle değiştir. Başlat menüsü ve görev çubuğu kısayollarına da bak; Hedef alanındaki tırnak işaretlerini koru.
 
-## Üç adımlık deneme her şeyi kaybettiriyor
+Aynı şeyi tarayıcıyı başlatan betiklerde, zamanlanmış görevlerde ve araç ayarlarında da ara. 8.3 kısa yolu, Windows'un uzun klasör adlarını kısaltmak için kullandığı eski bir yöntem. Kısa yollar boşluk içermediği için eski betiklerde ve araç ayarlarında hâlâ görülür. `C:\Program Files\Google\Chrome\Application\chrome.exe` yolu kısa yazımda `C:\PROGRA~1\Google\Chrome\APPLIC~1\chrome.exe` oluyor. İki yol da aynı dosyayı gösteriyor, yine de Chrome bunu ayırt edemiyor. Kısayolu düzelttikten sonra Chrome'u normal yoldan açıp kısayolu bir kez dene.
 
-Deneme varsayılan profili sildiği için tek kullanımlık bir makinede yapılmalı. Chrome'u normal aç, kalıcı çerezler oluştur, bir eklenti kur ve Chrome'u kapat. Sonra bir kez `C:\PROGRA~1\Google\Chrome\APPLIC~1\chrome.exe` yoluyla açıp kapat. Ardından Chrome'u yeniden normal başlat.
+## Kısa yol neden çerezleri siliyor?
 
-İki yol da aynı dosyayı gösterdiği için hiçbir şeyin kaybolmaması gerekiyor. Ama 20 test çerezinden 0'ı kalıyor ve eklentiler sıfırlanıyor. Orta adımda uzun yol kullanıldığında 20 çerezden 20'si de duruyor.
+Chrome korumalı çerezleri App-Bound Encryption ile saklıyor. Bu şifreleme, çerez anahtarını tarayıcının yoluna bağlıyor; Windows servisi anahtarı verirken çağıran programın yoluna bakıyor. Kayıtlı yol uzun yolu gösteriyor. Kısa yolla açılan süreç ise kısa yolu bildiriyor. Servis iki metni bayt bayt karşılaştırıyor ve eşleşmeyi bulamıyor.
 
-Kayıtta Chrome 159.0.8154.59 stable sürümü, Windows Server 2025'te tüm kullanıcılar için kurulu olarak geçiyor. Windows 11'de Brave 1.101.68 de veriyi aynı şekilde kaybediyor. Edge 159.0.4402.55 kısa yol başlatmasında çerezleri okuyamıyor, ama onları saklıyor ve sonraki normal başlatmada 20 çerezden 20'si yine yerinde oluyor.
+Servis bilinmeyen yol için anahtarı reddediyor. Bu bir güvenlik açığı değil; anahtar verilmediği için çerez içeriği de dışarı çıkmıyor. Ama Chrome anahtarın neden gelmediğine bakmıyor. Tek bir çerezi açamayınca o sitedeki bütün çerezleri siliyor. Eklentiler ve diğer korumalı ayarlar da imzalarını okuyamadığı için sıfırlanıyor.
 
-Depodaki tekrar iş akışı, temiz bir Windows Server 2025 GitHub Actions makinesinde her tarayıcı durumu için dört başlatma yapıyor. Depoyu fork'ladıktan sonra iş akışı yaklaşık altı dakika sürüyor. Böylece gerçek bir profili riske atmadan kontrol tekrarlanabiliyor.
+Denemede 20 test çerezi vardı. Arada bir kez kısa yolla başlatılan profilde 20 çerezden 0'ı kaldı ve eklentiler sıfırlandı. Aynı adım uzun yolla yapıldığında 20 çerezden 20'si de duruyordu.
 
-![Chrome'da üç adımlı deneme: kısa yol başlatması 20 çerezden 0'ını bırakıyor, uzun yol 20'sini de koruyor](img/short-path-cerezler.svg "Kısa yol başlatması 20 test çerezini de kaybediyor; uzun yol 20'sini de koruyor.")
+![Kısa yolla başlatılan Chrome'da 20 çerezden 0'ı kalıyor; uzun yolda 20'si de duruyor](img/short-path-cerezler.svg "Kısa yol çerezleri siliyor, uzun yol koruyor.")
 
-## Bayt karşılaştırması geçici anahtar aramasını bozuyor
+## Hangi tarayıcılar etkileniyor?
 
-Chrome korumalı çerezleri App-Bound Encryption ile saklıyor; bu şifreleme doğrulamayı tarayıcı yoluna bağlıyor. Bir Windows servisi anahtarı veriyor ve çağıranın yolunu kayıtlı yolla karşılaştırıyor. 159.0.8154.59 sürümünde `chrome/elevation_service/caller_validation.cc` içindeki `ValidatePath`, kayıtlı yolu `QueryFullProcessImageNameW` sonucuyla bayt bayt karşılaştırıyor. Kısa yolla başlayan süreç kısa yolu geri döndürüyor ve kontrol `kValidationDidNotPass` sonucunu veriyor.
+[Chromium kaydı 601282989](https://issues.chromium.org/issues/601282989) bu davranışı anlatıyor. Kayıtta Chrome 159.0.8154.59 stable, Windows Server 2025'te bütün kullanıcılar için kurulu olarak geçiyor. Windows 11'de Brave 1.101.68 de veriyi aynı şekilde kaybediyor. Edge 159.0.4402.55 kısa yolla açılınca çerezleri okuyamıyor, ama saklıyor; sonraki normal açılışta 20 çerez de yerinde oluyor. Yani Edge'de veri kaybı olmuyor.
 
-`app_bound_encryption_provider_win.cc` bu sonucu `kTemporarilyUnavailable` olarak eşliyor. Sonra `net/extras/sqlite/sqlite_persistent_cookie_store.cc` nedeni yok sayıyor ve bir çerez çözülemediğinde eTLD grubundaki bütün çerezleri siliyor. Bir eTLD grubu tek bir sitenin çerezlerini kapsıyor; tek başarısız okuma hepsini etkiliyor. Korumalı ayarların imzaları da okunamıyor, bu yüzden eklentiler ve diğer korumalı ayarlar sıfırlanıyor.
+2026-12-30 itibarıyla Chromium kaydı açık ve durum güncellemesi yok. Kayıt, aynı davranış için bir Brave raporuna da bağlantı veriyor. İlgili Chromium kayıtları arasında 394919677, 587042712 ve 575543754 var.
 
-## Kayıttaki öneri iki katmanı düzeltiyor
+## Kendin nasıl denersin?
 
-Rapor, karşılaştırmadan önce iki yolda da `GetLongPathNameW` çağrılmasını öneriyor. Ayrıca şifreleme anahtarı yalnızca geçici olarak kullanılamıyorken Chrome'un çerezleri silmemesi ve izlenen tercihleri sıfırlamaması gerektiğini söylüyor. İlgili Chromium kaydı 394919677 da geçici hataların veri silmemesi gerektiğini anlatıyor. Depo, ikinci değişikliğin anahtarın başka bir başlatmada kısa süreliğine eksik olduğu durumlara da yardım ettiğini yazıyor.
+Deneme varsayılan profili sildiği için tek kullanımlık bir makinede yapılmalı. Bir de betiği çalıştırmak için App-Bound Encryption'ın varsayılan profilde açık olması gerekiyor; diğer profillerde bu koruma kapalı. [Tekrar deposundaki](https://github.com/furkankoykiran/chromium-short-path-data-loss) `repro.py` betiği de bunu söylüyor.
 
-2026-12-30 itibarıyla kayıt açık ve durum güncellemesi yok. İlgili kayıtlar arasında Chromium 587042712 ve 575543754 var. Kayıt aynı davranış için bir Brave raporuna da bağlantı veriyor. Depo bunu veri kaybı hatası olarak adlandırıyor: servis bilinmeyen yol için anahtarı reddediyor, yani hata çerez içeriğini açığa çıkarmıyor.
+Hazır bir yol istersen depodaki GitHub Actions iş akışı temiz bir Windows Server 2025 makinesinde her tarayıcı durumu için dört açılış yapıyor. Depoyu fork'ladıktan sonra yaklaşık altı dakikada bitiyor. Çalışma kayıtları deponun GitHub Actions sayfasında duruyor.
 
-## Kısayollarda ve betiklerde PROGRA~1 ara
+Ayrıntılar [Chromium kaydı 601282989](https://issues.chromium.org/issues/601282989) sayfasında ve [chromium-short-path-data-loss](https://github.com/furkankoykiran/chromium-short-path-data-loss) deposunda. Windows yol işlemleri için [dosya diyaloğu sağ tık menüsü](/posts/windows-dosya-diyaloglarinda-sag-tik-menusu/) yazısına, güvenlik tarafı için [güvenlik ve API düzeltmeleri](/posts/security-api-fixes/) yazısına bak. Rust ajan araçları notlarını [ftooling.dev](https://ftooling.dev/) üzerinde yayınlıyorum.
 
-Herkese açık tekrar deposunda etkilenen makineler için kısa bir liste var. Tarayıcıyı başlatan kısayollarda, betiklerde ve araç ayarlarında `PROGRA~1` geçip geçmediğine bak, sonra kısa yolu uzun yolla değiştir. Kısa yollar boşluk içermediği için betiklerde sık kullanılıyor.
+## Kodda asıl sebep ne?
 
-Depodaki `repro.py` betiği App-Bound Encryption'ın varsayılan profilde açık olmasına dayanıyor; diğer profillerde bu koruma kapalı. Bu yüzden deneme varsayılan profili siliyor ve depo yalnızca tek kullanımlık makine kullanılmasını söylüyor. Tekrar kayıtları deponun GitHub Actions çalışmalarında duruyor.
+Chrome 159.0.8154.59'da `chrome/elevation_service/caller_validation.cc` içindeki `ValidatePath`, kayıtlı yolu `QueryFullProcessImageNameW` sonucuyla bayt bayt karşılaştırıyor. Kısa yolla açılan süreç kısa yolu döndürünce kontrol `kValidationDidNotPass` oluyor. `app_bound_encryption_provider_win.cc` bunu `kTemporarilyUnavailable` olarak eşliyor. `sqlite_persistent_cookie_store.cc` ise nedeni yok sayıp eTLD grubundaki bütün çerezleri düşürüyor. eTLD grubu, bir sitenin bütün çerezlerini kapsıyor.
 
-## Hatayı buradan takip et
-
-Özgün rapor [Chromium kaydı 601282989](https://issues.chromium.org/issues/601282989) sayfasında, tekrar ayrıntıları [chromium-short-path-data-loss](https://github.com/furkankoykiran/chromium-short-path-data-loss) deposunda. Windows yol işlemleri için [dosya diyaloğu sağ tık menüsü](/posts/windows-dosya-diyaloglarinda-sag-tik-menusu/) yazısına, başka bir güvenlik yazısı için [güvenlik ve API düzeltmeleri](/posts/security-api-fixes/) sayfasına bak. Rust ajan araçları notlarını da [ftooling.dev](https://ftooling.dev/) üzerinde yayınlıyorum.
+Kayıttaki öneri iki parçalı: karşılaştırmadan önce iki yolda da `GetLongPathNameW` çağırmak ve anahtar geçici olarak yokken çerezleri silmemek ya da izlenen tercihleri sıfırlamamak. Depo, ikinci değişikliğin anahtarın başka bir açılışta kısa süreliğine eksik olduğu durumlara da yardım ettiğini söylüyor.

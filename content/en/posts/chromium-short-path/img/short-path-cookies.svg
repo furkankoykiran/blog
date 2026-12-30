@@ -1,69 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1180" role="img" aria-labelledby="title desc">
   <title id="title">Chrome short path cookie loss</title>
   <desc id="desc">A normal start creates 20 cookies. Starting once through the 8.3 short path leaves 0 of 20 and resets extensions; using the long path keeps 20 of 20.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#e5484d"/>
     </marker>
-    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
-    </marker>
   </defs>
-  <rect width="980" height="620" rx="16" fill="#090d12"/>
-  <rect x="1" y="1" width="978" height="618" rx="15" fill="none" stroke="#1e2935"/>
+  <rect width="700" height="1180" rx="16" fill="#090d12"/>
+  <rect x="1" y="1" width="698" height="1178" rx="15" fill="none" stroke="#1e2935"/>
   <g font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace">
-    <text x="24" y="44" fill="#f4f5f7" font-size="22" font-weight="700">Chromium 601282989 · default profile on Windows</text>
-    <text x="24" y="70" fill="#a3b0be" font-size="14">Chrome 159.0.8154.59 · reproduction checked 2026-12-30</text>
-    <line x1="24" y1="86" x2="956" y2="86" stroke="#1e2935"/>
+    <text x="28" y="52" fill="#f4f5f7" font-size="34" font-weight="700">Short path wipes your cookies</text>
+    <text x="28" y="92" fill="#a3b0be" font-size="24">Chromium 601282989 · Chrome 159</text>
+    <line x1="28" y1="112" x2="672" y2="112" stroke="#1e2935"/>
 
-    <rect x="30" y="108" width="250" height="74" rx="8" fill="#131b24" stroke="#2c3a4a"/>
-    <text x="155" y="138" fill="#f4f5f7" font-size="15" text-anchor="middle">1 · normal start</text>
-    <text x="155" y="160" fill="#a3b0be" font-size="13" text-anchor="middle">save 20 cookies, add extension</text>
+    <rect x="60" y="136" width="580" height="76" rx="8" fill="#131b24" stroke="#2c3a4a"/>
+    <text x="350" y="172" fill="#f4f5f7" font-size="28" text-anchor="middle">1 · normal start</text>
+    <text x="350" y="200" fill="#a3b0be" font-size="24" text-anchor="middle">save 20 cookies, add extension</text>
+    <path d="M 350 212 V 236" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
 
-    <path d="M 280 145 H 330" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="240" width="600" height="88" rx="8" fill="#131b24" stroke="#e5484d"/>
+    <text x="350" y="278" fill="#f4f5f7" font-size="28" text-anchor="middle">2 · start once via short path</text>
+    <text x="350" y="310" fill="#a3b0be" font-size="24" text-anchor="middle">C:\PROGRA~1\...\APPLIC~1\chrome.exe</text>
+    <path d="M 350 328 V 352" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
 
-    <rect x="336" y="108" width="280" height="74" rx="8" fill="#131b24" stroke="#e5484d"/>
-    <text x="476" y="135" fill="#f4f5f7" font-size="15" text-anchor="middle">2 · start once via short path</text>
-    <text x="476" y="158" fill="#a3b0be" font-size="12" text-anchor="middle">C:\PROGRA~1\...\APPLIC~1\chrome.exe</text>
+    <rect x="50" y="356" width="600" height="88" rx="8" fill="#1a1114" stroke="#e5484d"/>
+    <text x="350" y="394" fill="#ff6b70" font-size="28" text-anchor="middle">3 · normal start</text>
+    <text x="350" y="426" fill="#f4f5f7" font-size="24" text-anchor="middle">0 of 20 cookies · extensions reset</text>
 
-    <path d="M 616 145 H 666" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="464" width="600" height="88" rx="8" fill="#131b24" stroke="#3b82f6"/>
+    <text x="350" y="502" fill="#f4f5f7" font-size="28" text-anchor="middle">Same steps with the long path</text>
+    <text x="350" y="534" fill="#a3b0be" font-size="24" text-anchor="middle">20 of 20 cookies · extensions stay</text>
 
-    <rect x="672" y="108" width="278" height="74" rx="8" fill="#1a1114" stroke="#e5484d"/>
-    <text x="811" y="135" fill="#ff6b70" font-size="15" text-anchor="middle">3 · normal start</text>
-    <text x="811" y="158" fill="#f4f5f7" font-size="15" text-anchor="middle">0 of 20 cookies · extensions reset</text>
+    <line x1="28" y1="580" x2="672" y2="580" stroke="#1e2935"/>
+    <text x="28" y="620" fill="#a3b0be" font-size="26">Why the short path fails</text>
 
-    <rect x="30" y="206" width="430" height="70" rx="8" fill="#131b24" stroke="#3b82f6"/>
-    <text x="245" y="234" fill="#f4f5f7" font-size="14" text-anchor="middle">Same 3 steps with the long path in step 2</text>
-    <text x="245" y="258" fill="#a3b0be" font-size="14" text-anchor="middle">20 of 20 cookies remain · extensions stay</text>
-    <path d="M 476 182 V 204" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-blue)"/>
+    <rect x="50" y="644" width="600" height="92" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="682" fill="#f4f5f7" font-size="26" text-anchor="middle">Chrome saves its own path</text>
+    <text x="350" y="714" fill="#a3b0be" font-size="24" text-anchor="middle">A Windows service reads the caller path</text>
+    <path d="M 350 736 V 760" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
 
-    <line x1="24" y1="304" x2="956" y2="304" stroke="#1e2935"/>
+    <rect x="50" y="764" width="600" height="92" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="802" fill="#f4f5f7" font-size="26" text-anchor="middle">Bytes do not match on the short path</text>
+    <text x="350" y="834" fill="#a3b0be" font-size="24" text-anchor="middle">The service refuses the key for now</text>
+    <path d="M 350 856 V 880" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
 
-    <text x="24" y="336" fill="#a3b0be" font-size="13" letter-spacing="1">WHY THE SHORT PATH FAILS</text>
+    <rect x="50" y="884" width="600" height="92" rx="8" fill="#1a1114" stroke="#e5484d"/>
+    <text x="350" y="922" fill="#ff6b70" font-size="26" text-anchor="middle">The cookie store ignores the reason</text>
+    <text x="350" y="954" fill="#f4f5f7" font-size="24" text-anchor="middle">It drops every cookie for that site</text>
 
-    <rect x="30" y="354" width="286" height="92" rx="8" fill="#131b24" stroke="#1e2935"/>
-    <text x="173" y="382" fill="#f4f5f7" font-size="14" text-anchor="middle">ValidatePath</text>
-    <text x="173" y="404" fill="#a3b0be" font-size="12" text-anchor="middle">saved path vs process path</text>
-    <text x="173" y="425" fill="#a3b0be" font-size="12" text-anchor="middle">compared as raw bytes</text>
+    <rect x="50" y="994" width="600" height="90" rx="8" fill="#1b1710" stroke="#f59e0b"/>
+    <text x="350" y="1030" fill="#fbb43b" font-size="26" text-anchor="middle">Extensions reset as well</text>
+    <text x="350" y="1062" fill="#f4f5f7" font-size="24" text-anchor="middle">protected settings cannot be read</text>
 
-    <path d="M 316 400 H 356" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
-
-    <rect x="362" y="354" width="286" height="92" rx="8" fill="#131b24" stroke="#1e2935"/>
-    <text x="505" y="382" fill="#f4f5f7" font-size="14" text-anchor="middle">kValidationDidNotPass</text>
-    <text x="505" y="404" fill="#a3b0be" font-size="12" text-anchor="middle">short path string does not match</text>
-    <text x="505" y="425" fill="#a3b0be" font-size="12" text-anchor="middle">provider maps to temporarily unavailable</text>
-
-    <path d="M 648 400 H 688" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
-
-    <rect x="694" y="354" width="256" height="92" rx="8" fill="#1a1114" stroke="#e5484d"/>
-    <text x="822" y="382" fill="#ff6b70" font-size="14" text-anchor="middle">cookie store deletes</text>
-    <text x="822" y="404" fill="#a3b0be" font-size="12" text-anchor="middle">ignores the temporary reason</text>
-    <text x="822" y="425" fill="#a3b0be" font-size="12" text-anchor="middle">drops all cookies in the eTLD group</text>
-
-    <rect x="30" y="478" width="920" height="74" rx="8" fill="#1b1710" stroke="#f59e0b"/>
-    <text x="490" y="507" fill="#fbb43b" font-size="14" text-anchor="middle">Suggested fix in the open issue</text>
-    <text x="490" y="531" fill="#f4f5f7" font-size="13" text-anchor="middle">GetLongPathNameW on both paths · keep cookies while the key is temporarily unavailable</text>
-
-    <text x="24" y="586" fill="#a3b0be" font-size="12">Sources: issues.chromium.org/issues/601282989 · github.com/furkankoykiran/chromium-short-path-data-loss</text>
+    <text x="350" y="1138" fill="#7c8a99" font-size="24" text-anchor="middle">Issue open, no status update · 2026-12-30</text>
   </g>
 </svg>
