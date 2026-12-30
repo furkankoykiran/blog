@@ -16,4 +16,4 @@
   author: "Furkan Köykıran"
   license: "own"
   captured: "2026-10-24"
-  note: "Terminal card from a real mainnet run with web3.py 7.16.0 against ethereum-rpc.publicnode.com, kept to show the connection output shape; the post's 8.0.0 run used a local Anvil chain."
+  note: "Terminal card from a real run of the post's connect.py with web3.py 7.16.0 against ethereum-rpc.publicnode.com. The address queried is the public one used in the code."
