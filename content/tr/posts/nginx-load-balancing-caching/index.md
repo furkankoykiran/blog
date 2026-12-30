@@ -16,7 +16,7 @@ nginx'i reverse proxy olarak kullanınca üç işi birlikte çözersiniz: gelen 
 
 ## Dosya yapısı ve server blokları
 
-İstek bir `listen` portuna düşer; `server` bloğunu `server_name` seçer. Paketle gelen nginx'te ana dosya `/etc/nginx/nginx.conf`, site dosyaları genelde `/etc/nginx/conf.d/` altında olur. `nginx -T` bütün include'larla birlikte çalışan config'i döker; isteğin hangi bloğa gittiğini bulmanın en hızlı yolu budur. Laboratuvarımda aynı dosyada iki blok var: 18080'de düz HTTP, 18443'te TLS; ikisi de `app.example.com` için.
+İstek bir `listen` portuna düşer; `server` bloğunu `server_name` seçer. Paketle gelen nginx'te ana dosya `/etc/nginx/nginx.conf`, site dosyaları genelde `/etc/nginx/conf.d/` altında olur. `nginx -T` bütün include'larla birlikte çalışan config'i döker; isteğin hangi bloğa gittiğini bulmanın en hızlı yolu budur. Örnekte aynı dosyada iki blok var: 18080'de düz HTTP, 18443'te TLS; ikisi de `app.example.com` için.
 
 ![İki tarayıcı aynı nginx'e farklı Host header'larıyla ulaşıyor; nginx server_name'e göre server bloğunu seçiyor](img/server-blocks-layout.webp "Bloğu hangi server_name belirliyor")
 

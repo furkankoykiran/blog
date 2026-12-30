@@ -190,7 +190,7 @@ Kubernetes ignores `HEALTHCHECK`; there you declare the same endpoint as livenes
 
 ## Compose runs the stack, with one trap
 
-I don't install PostgreSQL on my machine; `compose.yaml` runs it. The `version: "3.8"` line in old files is gone: Compose v5.8.1 prints ``the attribute `version` is obsolete, it will be ignored``.
+You do not have to install PostgreSQL; `compose.yaml` runs it. The `version: "3.8"` line in old files is gone: Compose v5.8.1 prints ``the attribute `version` is obsolete, it will be ignored``.
 
 ```yaml {title="compose.yaml"}
 services:
