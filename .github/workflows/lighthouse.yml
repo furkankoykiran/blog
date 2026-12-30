@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  HUGO_VERSION: 0.167.0
+  HUGO_VERSION: 0.172.3
 
 jobs:
   lhci:

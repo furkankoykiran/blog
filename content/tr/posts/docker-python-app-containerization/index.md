@@ -1,6 +1,6 @@
 ---
 title: "Docker ile Python Uygulaması: uv ve Multi-Stage Build"
-description: "Üretime hazır Python Dockerfile'ı: uv kilit dosyasından kurar, uygulama root olmadan çalışır, CMD exec formunda, yığını Compose ayağa kaldırır. Sayılar ölçüldü."
+description: "Python uygulamasını Docker'a alma: uv ile multi-stage Dockerfile, root olmayan kullanıcı, curl'süz healthcheck, Docker Compose ve SHA imaj etiketleri."
 date: 2024-10-14T09:30:00+03:00
 lastmod: 2026-12-30T05:40:00+03:00
 slug: "docker-ile-python-uygulamasi-containerization"

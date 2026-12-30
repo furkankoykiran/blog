@@ -2,6 +2,7 @@
 title: "SDK and CLI PRs: Jules, NotebookLM, Mission Control"
 description: "Four PRs to Jules SDK, notebooklm-py, cli-agent and Mission Control: two merged, two closed. The code, the design choices, and why each one ended as it did."
 date: 2026-03-11T18:00:00+03:00
+lastmod: 2026-12-30T01:38:16+03:00
 slug: "python-sdk-and-cli-contributions"
 postType: contribution
 tags: ["python", "typescript", "open-source", "tooling", "ai-agents", "asyncio"]
@@ -19,14 +20,14 @@ Statuses and dates come from the PR records on GitHub.
 
 | Project | PR | Language | Topic | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| google-labs-code/jules-sdk | [#184](https://github.com/google-labs-code/jules-sdk/pull/184) | TypeScript | `session.delete()` | Merged, March 16, 2026 |
+| [Jules SDK](https://www.npmjs.com/package/@google/jules-sdk) | #184 | TypeScript | `session.delete()` | Merged, March 16, 2026 |
 | teng-lin/notebooklm-py | [#174](https://github.com/teng-lin/notebooklm-py/pull/174) | Python | Notebook metadata export | Merged, March 11, 2026 |
 | amranu/cli-agent | [#7](https://github.com/amranu/cli-agent/pull/7) | Python | `/health` command | Closed |
 | builderz-labs/mission-control | [#271](https://github.com/builderz-labs/mission-control/pull/271) | TypeScript | Gateway-optional mode | Closed, folded into #291 |
 
 ## Jules SDK: deleting sessions
 
-Jules is Google Labs' asynchronous coding agent, and jules-sdk is its TypeScript client. The API had an endpoint for deleting a session, but the SDK didn't expose it; issue [#105](https://github.com/google-labs-code/jules-sdk/issues/105) tracked the gap. My PR added a `delete()` method to `SessionClient`:
+Jules is Google Labs' asynchronous coding agent, and [`@google/jules-sdk`](https://www.npmjs.com/package/@google/jules-sdk) is its TypeScript client; the original GitHub repository has since been removed. The API had an endpoint for deleting a session, but the SDK didn't expose it; issue #105 tracked the gap. My PR #184 added a `delete()` method to `SessionClient`:
 
 ```ts
 async delete(): Promise<void> {

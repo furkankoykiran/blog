@@ -2,6 +2,7 @@
 title: "gRPC High-Performance APIs with Python asyncio"
 description: "Service-to-service APIs with gRPC and Protobuf: grpcio asyncio server and client, streaming, deadlines, interceptors, schema evolution, HTTP/2 load balancing."
 date: 2025-10-22T14:00:00+03:00
+lastmod: 2026-12-30T01:21:24+03:00
 slug: "grpc-high-performance-apis"
 postType: guide
 tags: ["api", "python", "asyncio", "performance"]
@@ -12,7 +13,7 @@ draft: false
 
 The pitch for gRPC high-performance APIs is short: binary Protobuf messages instead of JSON, HTTP/2 instead of HTTP/1.1, and typed code generated from a schema instead of a hand-written client. Between services, those three make a real difference. For an API that browsers call, REST is still usually the more practical choice.
 
-In this post I write a service with the asyncio API of `grpcio` (`grpc.aio`), then cover what came up once it ran in production: deadlines, status codes, interceptors, schema evolution and load balancing. I ran the server and client examples with Python 3.12 and grpcio 1.84.
+In this post I write a service with the asyncio API of `grpcio` (`grpc.aio`), then cover what came up once it ran in production: deadlines, status codes, interceptors, schema evolution and load balancing. The examples target Python 3.12 and grpcio 1.86.1.
 
 ## When gRPC makes sense
 
@@ -59,10 +60,12 @@ message PriceReply {
 }
 ```
 
+Require grpcio 1.86.1 or newer (or 1.84.5 / 1.85.5 if you stay on those branches): versions 1.84.0–1.84.4, 1.85.0–1.85.4 and 1.86.0 are affected by CVE-2026-149818, a pre-auth use-after-free and uncaught exception in the `grpc.aio` server that can lead to remote code execution ([OSV advisory](https://osv.dev/vulnerability/CVE-2026-149818)). The install command below enforces that.
+
 Generate the code:
 
 ```bash
-pip install grpcio grpcio-tools
+pip install "grpcio>=1.86.1" grpcio-tools
 python -m grpc_tools.protoc -I proto --python_out=. --pyi_out=. --grpc_python_out=. proto/stocks.proto
 ```
 

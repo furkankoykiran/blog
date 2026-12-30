@@ -2,6 +2,7 @@
 title: "Python Image Processing: Pillow or OpenCV?"
 description: "Image processing in Python with Pillow 11+ and OpenCV 4.x: safe uploads, EXIF rotation, WebP, headless OpenCV in Docker and a background processing pipeline."
 date: 2025-06-28T11:30:00+03:00
+lastmod: 2026-12-30T01:34:27+03:00
 slug: "python-image-processing-pillow-opencv"
 postType: guide
 tags: ["python", "performance", "security", "docker"]
@@ -30,7 +31,7 @@ My rule is simple. Most web work (thumbnails, WebP conversion, watermarks) is Pi
 
 An uploaded file can be an attack. The best-known one is the decompression bomb: a PNG of a few hundred kilobytes that decodes into an image tens of thousands of pixels wide and eats all your memory.
 
-Pillow has a guard for this, but you need to know how it behaves by default. `Image.MAX_IMAGE_PIXELS` is about 179 megapixels. Going over it only emits a `DecompressionBombWarning`. Pillow raises `DecompressionBombError` only once an image is more than twice the limit. So with default settings, a 300-megapixel image opens with nothing but a warning.
+Pillow has a guard for this, but you need to know how it behaves by default. `Image.MAX_IMAGE_PIXELS` defaults to 89,478,485, about 89.5 megapixels. Going over it emits a `DecompressionBombWarning`, and Pillow raises `DecompressionBombError` once an image is more than twice the limit, about 179 megapixels. So with default settings, a 300-megapixel image fails with an error instead of opening ([Pillow Image docs](https://pillow.readthedocs.io/en/stable/reference/Image.html)). If you really need a larger image, raise `Image.MAX_IMAGE_PIXELS` explicitly after checking its pixel dimensions; don't disable the guard globally.
 
 I lower the limit and turn the warning into an error:
 

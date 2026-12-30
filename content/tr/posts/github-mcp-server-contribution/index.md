@@ -1,5 +1,5 @@
 ---
-title: "github-mcp-server Katkım: Açık Bir PR ve Kapanan Bir PR"
+title: "github-mcp-server Katkım: İki PR, Sıfır Merge"
 description: "GitHub'ın resmi MCP sunucusuna açtığım iki PR: hâlâ açık bekleyen create_discussion aracı ve maintainer'ın kendi çözümüyle kapanan read-only düzeltmesi."
 date: 2026-02-04T14:00:00+03:00
 slug: "github-mcp-server-acik-kaynak-katki"

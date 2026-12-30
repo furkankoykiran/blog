@@ -2,6 +2,7 @@
 title: "RabbitMQ Mesaj Kuyruğu: aio-pika ile Güvenilir Mimari"
 description: "RabbitMQ mesaj kuyruğunda veri kaybetmemek için prefetch, publisher confirm, quorum queue ve dead letter exchange; Python aio-pika ile çalışan örneklerle."
 date: 2025-08-18T10:30:00+03:00
+lastmod: 2026-12-30T01:41:56+03:00
 slug: "rabbitmq-mesaj-kuyrugu-sistemi"
 postType: guide
 tags: ["messaging", "python", "asyncio", "monitoring"]
@@ -12,7 +13,7 @@ draft: false
 
 RabbitMQ mesaj kuyruğu ilk bakışta basit: bir servis mesajı atar, diğeri alır. Ama production'da asıl sorular başka. Broker yeniden başlarsa mesaj kaybolur mu? Bir consumer çökerse mesajı kim alır? Hatalı bir mesaj kuyruğu sonsuza kadar tıkar mı?
 
-Bu yazıda RabbitMQ'yu Python tarafında `aio-pika` ile kullanırken uyguladığım ayarları anlatıyorum. Örnekler RabbitMQ 4.x ve aio-pika 9.x ile yazıldı.
+Bu yazıda RabbitMQ'yu Python tarafında `aio-pika` ile kullanırken uyguladığım ayarları anlatıyorum. Örnekler RabbitMQ 4.x ve aio-pika 10.x ile yazıldı. aio-pika 10.0 Temmuz 2026'da çıktı ve Python 3.11 veya üstünü istiyor; 9.x hattı ise Python 3.10'u hâlâ destekliyor. Sürüm 10 ayrıca aiormq 6'dan aiormq 7'ye geçti ([aio-pika sürümleri](https://github.com/mosquito/aio-pika/releases)).
 
 ## Mimari: exchange, kuyruk ve DLX
 

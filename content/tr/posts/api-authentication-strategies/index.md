@@ -1,6 +1,6 @@
 ---
-title: "API Doğrulamasını Çağırana Göre Seç"
-description: "API doğrulamasını çağırana göre seç: hash'lenmiş API anahtarı, PyJWT ile sıkı JWT kontrolü, OAuth 2.1 ve passkey, mTLS ve FastAPI bağımlılıkları."
+title: "API Kimlik Doğrulama: JWT, OAuth 2.1 ve Passkey"
+description: "Arayan tarafa göre API kimlik doğrulama: API anahtarlarını saklamak, JWT tuzakları, PKCE ile OAuth 2.1, passkey, servisler arası mTLS ve FastAPI bağımlılıkları."
 date: 2025-06-18T10:00:00+03:00
 lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-kimlik-dogrulama-stratejileri"

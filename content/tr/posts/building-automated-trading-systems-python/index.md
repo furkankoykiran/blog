@@ -1,6 +1,6 @@
 ---
 title: "Python ile Otomatik Trading Sistemi: Mimari ve Riskler"
-description: "CCXT ve asyncio ile Python'da otomatik trading sistemi: WebSocket veri akışı, emir hassasiyeti, testnet, pozisyon büyüklüğü ve maliyetli backtest."
+description: "CCXT ve asyncio ile Python'da otomatik trading sistemi: WebSocket veri akışı, emir hassasiyeti, testnet, pozisyon büyüklüğü ve dürüst backtest."
 date: 2024-09-12T12:00:00+03:00
 slug: "building-automated-trading-systems-python"
 postType: guide

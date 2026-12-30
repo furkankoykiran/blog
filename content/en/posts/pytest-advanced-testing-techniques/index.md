@@ -2,6 +2,7 @@
 title: "Advanced pytest: Fixtures, Mocking and Hypothesis"
 description: "Advanced testing with pytest 8: fixture scopes, parametrize, mocking with mocker and respx, async tests, Hypothesis property tests, snapshots and CI settings."
 date: 2025-10-10T12:00:00+03:00
+lastmod: 2026-12-30T01:31:19+03:00
 slug: "pytest-advanced-testing-techniques"
 postType: guide
 tags: ["python", "testing", "asyncio", "ci-cd"]
@@ -211,7 +212,7 @@ Mock async functions with `AsyncMock`. For TaskGroup, timeouts and the rest, see
 A few changes in the pytest 8 series worth knowing about:
 
 - Since 8.4, an async test function with no plugin to run it fails outright instead of warning and being skipped. If you had async tests that were silently skipped, CI may go red.
-- Also since 8.4, a test function that returns anything other than `None` fails. A test that returns a value has usually forgotten its `assert`.
+- 8.4 accidentally removed the warning for a test function that returns anything other than `None`; 8.4.1 restored `pytest.PytestReturnNotNoneWarning`, which warns but never fails ([#13477](https://docs.pytest.org/en/stable/changelog.html)). A returning test usually forgot its `assert`, and `filterwarnings = error` in pytest config turns the warning into a CI failure.
 - 8.4 added `pytest.RaisesGroup` for the `ExceptionGroup`s that TaskGroup raises:
 
 ```python

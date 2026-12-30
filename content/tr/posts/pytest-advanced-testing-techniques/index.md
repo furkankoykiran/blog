@@ -2,6 +2,7 @@
 title: "Pytest ile İleri Seviye Test: Fixture, Mock ve Hypothesis"
 description: "Pytest 8 ile ileri seviye test: fixture scope'ları, parametrize, mocker ve respx ile mock, async testler, Hypothesis, snapshot testleri ve CI ayarları."
 date: 2025-10-10T12:00:00+03:00
+lastmod: 2026-12-30T01:31:52+03:00
 slug: "pytest-ile-ileri-seviye-test-teknikleri"
 postType: guide
 tags: ["python", "testing", "asyncio", "ci-cd"]
@@ -211,7 +212,7 @@ Async fonksiyonları taklit ederken `AsyncMock` kullanın. TaskGroup ve timeout 
 pytest 8 serisinde dikkat etmeniz gereken birkaç değişiklik var:
 
 - 8.4 ile birlikte async bir test fonksiyonu, onu çalıştıracak bir eklenti yoksa artık uyarı verip atlanmıyor, doğrudan başarısız oluyor. Eskiden sessizce atlanan async testleriniz varsa CI kırmızıya dönebilir.
-- Yine 8.4 ile `None` dışında bir değer döndüren test fonksiyonları başarısız sayılıyor. `return` ile bir şey döndüren test genelde `assert` yazmayı unutmuş bir testtir.
+- 8.4'te `None` dışında bir değer döndüren test fonksiyonlarının uyarısı yanlışlıkla kaldırılmıştı; 8.4.1 `pytest.PytestReturnNotNoneWarning` uyarısını geri getirdi ve bu uyarı varsayılan olarak yalnızca uyarı verir, testi asla başarısız saymaz ([#13477](https://docs.pytest.org/en/stable/changelog.html)). Değer döndüren test genelde `assert` yazmayı unutmuş bir testtir; pytest ayarındaki `filterwarnings = error` bu uyarıyı CI'da hataya çevirir.
 - 8.4 ile `pytest.RaisesGroup` geldi. TaskGroup'un fırlattığı `ExceptionGroup`'ları test etmek için:
 
 ```python

@@ -16,7 +16,9 @@
   <h2 id="fk-share-title" class="fk-share-title">{{ cond $isTR "Bu yazıyı paylaş" "Share this post" }}</h2>
   <ul>
     {{- range . }}{{ with index $defs . }}
-    <li><a href="{{ .url | safeURL }}" target="_blank" rel="noopener noreferrer" aria-label="{{ cond $isTR (printf "%s ile paylaş" .label) (printf "Share on %s" .label) }}" title="{{ .label }}">{{ partial "icon.html" .icon }}</a></li>
+    {{- $newTab := not (hasPrefix .url "mailto:") }}
+    {{- $label := printf "%s%s" (cond $isTR (printf "%s ile paylaş" .label) (printf "Share on %s" .label)) (partial "new-tab-note.html" $newTab) }}
+    <li><a href="{{ .url | safeURL }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $label }}" title="{{ $label }}">{{ partial "icon.html" .icon }}</a></li>
     {{- end }}{{ end }}
   </ul>
 </section>

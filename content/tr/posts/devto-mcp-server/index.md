@@ -1,7 +1,8 @@
 ---
 title: "DevTo-MCP: DEV Community için MCP Sunucusu Geliştirmek"
-description: "DEV Community (Forem) API'sini Claude gibi asistanlara açan DevTo-MCP: Zod ile girdi doğrulama, retry'lı API istemcisi, taslak fallback'i ve npm paket adı."
+description: "DEV Community (Forem) API'sini Claude asistanlarına açan DevTo-MCP: Zod ile girdi doğrulama, retry'lı API istemcisi, taslak fallback'i ve npm paket adı dersi."
 date: 2026-02-18T16:00:00+03:00
+lastmod: 2026-12-30T01:12:41+03:00
 slug: "devto-mcp-server-gelistirme-ve-yayinlama"
 postType: project
 repo: furkankoykiran/DevTo-MCP
@@ -182,7 +183,7 @@ Bu yüzden iki kural çıkardım: kişisel paketleri baştan scoped adla yayınl
 
 ## Kurulum
 
-Node.js 18 veya üstü ve bir DEV API anahtarı gerekiyor. Anahtarı DEV'de Settings → Extensions altındaki "DEV Community API Keys" bölümünden oluşturabilirsiniz. Claude Desktop'ın `claude_desktop_config.json` dosyasına şunu ekleyin:
+Bakımlı bir Node.js LTS sürümü (örneğin Node.js 22 veya 24) ve bir DEV API anahtarı gerekiyor. Node 18'in desteği 30 Nisan 2025'te, Node 20'nin desteği ise 30 Nisan 2026'da sona erdi ([Node.js sürüm takvimi](https://github.com/nodejs/Release/blob/main/schedule.json)). Anahtarı DEV'de Settings → Extensions altındaki "DEV Community API Keys" bölümünden oluşturabilirsiniz. Claude Desktop'ın `claude_desktop_config.json` dosyasına şunu ekleyin:
 
 ```json
 {

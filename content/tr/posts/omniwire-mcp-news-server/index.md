@@ -2,6 +2,7 @@
 title: "OmniWire-MCP: Hata Toleranslı Bir MCP Haber Sunucusu"
 description: "RSS, Atom, JSON ve HTML kaynaklarını AI asistanlarına sunan OmniWire-MCP: kaynak başına circuit breaker, içerik tipi algılama, Zod şeması ve npm yayın hataları."
 date: 2026-02-06T20:00:00+03:00
+lastmod: 2026-12-30T01:28:04+03:00
 slug: "omniwire-mcp-ai-news-server"
 postType: project
 repo: furkankoykiran/OmniWire-MCP
@@ -174,7 +175,7 @@ Bugün sıfırdan kursam token'ı tamamen bırakırdım. npm'in [trusted publish
 
 ## Kurulum
 
-Node.js 18 veya üstü yeterli. Claude Desktop için `claude_desktop_config.json` dosyasına şunu ekleyin:
+Bakımlı bir Node.js LTS sürümü (örneğin Node.js 22 veya 24) yeterli. Node 18'in desteği 30 Nisan 2025'te, Node 20'nin desteği ise 30 Nisan 2026'da sona erdi ([Node.js sürüm zaman çizelgesi](https://github.com/nodejs/Release/blob/main/schedule.json)). Claude Desktop için `claude_desktop_config.json` dosyasına şunu ekleyin:
 
 ```json
 {

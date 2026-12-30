@@ -2,6 +2,7 @@
 title: "Flash Loan Arbitrage Bot: Lessons From My Python Prototype"
 description: "DEX arbitrage with Aave V3 flash loans: what my Python bot did and didn't do, a Solidity contract that enforces profit on-chain, and mainnet fork tests."
 date: 2024-04-11T12:00:00+03:00
+lastmod: 2026-12-30T01:18:03+03:00
 slug: "flash-loan-arbitrage-bot-python"
 postType: project
 repo: furkankoykiran/Flash-Loan-Arbitrage
@@ -270,7 +271,7 @@ for name, buy, sell in [("Uni->Sushi", UNI_V2, SUSHI), ("Sushi->Uni", SUSHI, UNI
 
 When I ran it, a 10 WETH round trip came back with about 8.44 WETH in both directions, a loss of more than 1.5 WETH. There's no real price gap here. Most of the loss is price impact: these V2 pools are no longer deep enough for a 10 WETH trade. A bot that only compares spot prices would have called this an opportunity.
 
-A real system needs more than this estimate: quoters such as `QuoterV2` for Uniswap V3 and V4 pools, choosing the trade size that maximizes profit instead of a fixed 10 WETH, and simulating the full transaction with `eth_call` before sending it.
+A real system needs more than this estimate: `QuoterV2` for Uniswap V3 pools and `V4Quoter` for V4 pools, which live in Uniswap's V3 periphery and V4 periphery repositories and have different signatures, so keep separate wrappers. Choose the trade size that maximizes profit instead of a fixed 10 WETH, and simulate the full transaction with `eth_call` before sending it. Both quoters are built for off-chain calls and return a simulated swap quote without changing on-chain state ([Uniswap deployments](https://developers.uniswap.org/deployments)).
 
 ## Competition and risk in practice
 

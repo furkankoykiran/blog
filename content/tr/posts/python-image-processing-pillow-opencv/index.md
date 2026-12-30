@@ -2,6 +2,7 @@
 title: "Python ile Görüntü İşleme: Pillow mu OpenCV mi?"
 description: "Python ile görüntü işleme: Pillow 11+ ve OpenCV 4.x farkları, güvenli yükleme, EXIF döndürme, WebP, Docker'da headless OpenCV ve arka plan işleme mimarisi."
 date: 2025-06-28T11:30:00+03:00
+lastmod: 2026-12-30T01:35:01+03:00
 slug: "python-goruntu-isleme-pillow-opencv"
 postType: guide
 tags: ["python", "performance", "security", "docker"]
@@ -30,7 +31,7 @@ Benim kuralım basit. Web tarafındaki işlerin çoğu (thumbnail, WebP'ye çevi
 
 Kullanıcıdan gelen dosya bir saldırı aracı olabilir. En bilineni "decompression bomb": birkaç yüz KB'lık bir PNG, açıldığında on binlerce piksel genişliğinde bir görüntüye dönüşür ve belleği bitirir.
 
-Pillow'un bunun için bir koruması var ama varsayılan davranışını bilmek gerekiyor. `Image.MAX_IMAGE_PIXELS` varsayılan olarak yaklaşık 179 megapiksel. Bu sınırı aşan bir dosya sadece `DecompressionBombWarning` uyarısı üretir. Hata (`DecompressionBombError`) ancak sınırın iki katı aşılınca fırlatılır. Yani varsayılan ayarlarla 300 megapiksellik bir resim uyarı verip açılır.
+Pillow'un bunun için bir koruması var ama varsayılan davranışını bilmek gerekiyor. `Image.MAX_IMAGE_PIXELS` varsayılan olarak 89.478.485, yani yaklaşık 89,5 megapiksel. Bu sınırı aşan bir dosya `DecompressionBombWarning` uyarısı üretir; hata (`DecompressionBombError`) ise sınırın iki katı, yaklaşık 179 megapiksel aşıldığında fırlatılır. Yani varsayılan ayarlarla 300 megapiksellik bir resim açılmak yerine hatayla reddedilir ([Pillow Image dokümantasyonu](https://pillow.readthedocs.io/en/stable/reference/Image.html)). Gerçekten daha büyük bir resim açmanız gerekiyorsa, piksel boyutlarını kendiniz kontrol ettikten sonra `Image.MAX_IMAGE_PIXELS` değerini bilinçli olarak yükseltin; korumayı tamamen kapatmayın.
 
 Ben sınırı düşürüyorum ve uyarıyı hataya çeviriyorum:
 

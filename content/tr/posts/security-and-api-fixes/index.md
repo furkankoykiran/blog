@@ -1,7 +1,8 @@
 ---
 title: "Açık Kaynakta Güvenlik ve API Düzeltmeleri: 3 PR"
-description: "LightRAG'de Cypher injection, OpenAI Python SDK'da yanlış enum değeri, Coinbase AgentKit'te sabit 18 decimals: üç PR, gerçek durumları ve çıkan dersler."
+description: "LightRAG'de Cypher injection, OpenAI Python SDK'da yanlış enum değeri, Coinbase AgentKit'te sabit 18 decimals: üç PR, her birinin nasıl bittiği ve neden."
 date: 2026-03-11T17:00:00+03:00
+lastmod: 2026-12-30T01:45:44+03:00
 slug: "security-api-fixes"
 postType: contribution
 tags: ["security", "open-source", "python", "api", "databases", "ethereum"]
@@ -33,7 +34,7 @@ LightRAG graph verisini Neo4j ya da Memgraph'ta tutabiliyor ve her workspace'i a
 query = f"MATCH (n:`{workspace_label}` {{entity_id: $entity_id}}) RETURN n"
 ```
 
-`$entity_id` gibi değerler parametreyle geçiyor, bu kısım doğru. Label ise sorgu metnine gömülüyor. Header'a ters tırnak (`` ` ``) içeren bir değer yazan biri label'ın dışına çıkıp sorguya kendi Cypher'ını ekleyebiliyordu. Açığı [#2698](https://github.com/HKUDS/LightRAG/issues/2698) numaralı issue'da lighthousekeeper1212 bildirmişti, düzeltmesini ben üstlendim.
+`$entity_id` gibi değerler parametreyle geçiyor, bu kısım doğru. Label ise sorgu metnine gömülüyor. Header'a ters tırnak (`` ` ``) içeren bir değer yazan biri label'ın dışına çıkıp sorguya kendi Cypher'ını ekleyebiliyordu. Açığı #2698 numaralı issue'da lighthousekeeper1212 bildirmişti, ancak bu issue sonradan silindi; yani ilk bildirimin artık canlı bir sayfası yok. Düzeltmeyi [#2713](https://github.com/HKUDS/LightRAG/pull/2713) ile ben üstlendim ve inceleme sonrasında commit'lerim [#2792](https://github.com/HKUDS/LightRAG/pull/2792) üzerinden merge edildi. Bu iki pull request, inceleme yorumları ve merge edilen kodla birlikte düzeltmenin kamuya açık kaydı olarak duruyor.
 
 ### İlk commit ve çakışma sorunu
 
