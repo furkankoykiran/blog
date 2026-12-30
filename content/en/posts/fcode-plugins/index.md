@@ -1,5 +1,5 @@
 ---
-title: "How to Add a Skill to fcode: One Folder, One File"
+title: "Adding Tools to fcode with One Folder and One File"
 description: "An fcode plugin is one folder with fcode-plugin.toml. Since v1.1.0, installed user plugins stay off until you run enable."
 date: 2026-12-30T08:26:43+03:00
 slug: "fcode-plugins"

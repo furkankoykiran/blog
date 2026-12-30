@@ -1,5 +1,5 @@
 ---
-title: "fcode'a Yeni Yetenek Eklemek: Bir Klasör, Bir Dosya"
+title: "fcode Aracına Bir Klasörle Yeni Yetenek Ekle"
 description: "fcode eklentisi bir klasör ve fcode-plugin.toml dosyasıdır. v1.1.0'dan beri kurulu eklentiler enable komutuna kadar kapalı kalır."
 date: 2026-12-30T08:26:43+03:00
 slug: "fcode-eklenti-paketleri"
