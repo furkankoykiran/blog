@@ -29,7 +29,7 @@ Hazır bir başlangıç istersen şu komutu çalıştır:
 fsecurity scope init --path scope.toml --mode active --loopback
 ```
 
-Komut sana örnek bir dosya yazar. Yer tutucu hedefi kendi sayfanla değiştir.
+Komut örnek bir dosya yazar. Yer tutucu hedefi kendi sayfanla değiştir.
 
 ## Kendi sayfan için on satırlık dosya
 
@@ -61,11 +61,11 @@ excluded_paths = ["/admin/shutdown"]
 
 Yerel adres için `allow_loopback` ve `cidrs` ikisi birden gerekir. Tek başına bayrak yetmez. `methods` satırı yalnızca `GET` ve `HEAD` isteklerine izin verir. `excluded_paths` ise dokunulmayacak yolu kapatır.
 
-Bir `[deny]` bölümü de ekleyebilirsin. İzin kurallarından önce okunur. Örneğin `paths = ["/logout"]` o yolu kapatır.
+Bir `[deny]` bölümü de ekle. İzin kurallarından önce okunur. Örneğin `paths = ["/logout"]` o yolu kapatır.
 
 ## Önce kontrol et, sonra dene
 
-`scope check` hiçbir ağ bağlantısı açmaz. Dosyayı düzenlerken güvenle çalıştırabilirsin. Sabit IP için DNS bile sormaz.
+`scope check` hiçbir ağ bağlantısı açmaz. Dosyayı düzenlerken güvenle çalıştırmak mümkün. Sabit IP için DNS bile sormaz.
 
 Alan adı yazarsan bir kez çözülür ve isteğe sabitlenir. Böylece bağlantı başka adrese kaymaz.
 
@@ -96,7 +96,7 @@ fsecurity yönlendirme takip etmez. Vekil sunucu da kullanmaz. DNS sonucu istekt
 
 `169.254.169.254` gibi bulut içi adresler her zaman engellenir. Yerel ağ aralıkları hem bayrak hem de kapsayan bir CIDR ister. `[deny]` listesi izin kurallarından önce okunur. Her istek `max_requests` bütçesinden düşer.
 
-Araç raporu senin adına göndermez. Raporlar Markdown, SARIF ya da insan incelemesi için taslaktır. Statik bulgular adaydır, kanıt değildir.
+Araç raporu kendiliğinden göndermez. Raporlar Markdown, SARIF ya da insan incelemesi için taslaktır. Statik bulgular adaydır, kanıt değildir.
 
 ## fcode içinde aynı kural
 
@@ -108,4 +108,8 @@ Dört panel kapsam durumunu, bulguları, saldırı yüzeyini ve rapor işlemleri
 
 Deneme klasöründe küçük bir sayfa yap. Sadece o adrese izin veren bir kapsam dosyası yaz. `probe` öncesinde `scope check` çalıştır.
 
-Kontrol hayır derse dosyayı düzelt ya da o hedefe dokunma. Eklentiler için [fcode eklentiler rehberine](https://ftooling.dev/fcode/extensions) bak. Benzer savunma örnekleri için [API hız sınırlama](/posts/python-rate-limiting-api-throttling/) yazısına bak. [Açık kaynak güvenlik düzeltmeleri](/posts/security-and-api-fixes/) yazımda da başka örnekler var. Kod ve belgeler [ftooling/fsecurity](https://github.com/ftooling/fsecurity) deposunda.
+Kontrol hayır derse dosyayı düzelt ya da o hedefe dokunma.
+
+Kayıt dosyasını sayfa klasörünün dışında tut. Böylece denediğin klasör temiz kalır ve raporu sonra bu kayıttan üretirsin. İstersen her deneme için yeni bir kayıt dosyası adı kullan.
+
+Eklentiler için [fcode eklentiler rehberine](https://ftooling.dev/fcode/extensions) bak. Benzer savunma örnekleri için [API hız sınırlama](/posts/python-hiz-sinirla-api-throttling/) yazısına bak. [Açık kaynak güvenlik düzeltmeleri](/posts/security-api-fixes/) yazımda da başka örnekler var. Kod ve belgeler [ftooling/fsecurity](https://github.com/ftooling/fsecurity) deposunda.
