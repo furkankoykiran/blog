@@ -1,6 +1,6 @@
 ---
-title: "Python ile Telegram Trading Botu: python-telegram-bot v22"
-description: "python-telegram-bot v22 ve CCXT ile fiyat alarmı veren Telegram trading botu: JobQueue, kullanıcı filtresi, kalıcı durum, token güvenliği ve risk."
+title: "Python ile Telegram Trading Botu (PTB v22 + CCXT)"
+description: "python-telegram-bot v22 ve CCXT ile özel fiyat alarmı Telegram botu: JobQueue, kullanıcı filtresi, kalıcı durum, token güvenliği ve neden hiç işlem yapmadığı."
 date: 2024-07-22T12:00:00+03:00
 slug: "python-telegram-trading-bot"
 postType: guide

@@ -2,6 +2,7 @@
 title: "DevTo-MCP: Building an MCP Server for the DEV Community API"
 description: "DevTo-MCP connects the DEV Community (Forem) API to assistants like Claude: Zod input checks, a retrying API client, a draft fallback and an npm naming lesson."
 date: 2026-02-18T16:00:00+03:00
+lastmod: 2026-12-30T01:12:08+03:00
 slug: "devto-mcp-server"
 postType: project
 repo: furkankoykiran/DevTo-MCP
@@ -182,7 +183,7 @@ Two rules came out of it: publish personal packages under a scope from day one a
 
 ## Installing it
 
-You need Node.js 18 or later and a DEV API key, which you can create under Settings → Extensions → "DEV Community API Keys". Add this to Claude Desktop's `claude_desktop_config.json`:
+You need a maintained Node.js LTS release, such as Node.js 22 or 24, and a DEV API key. Node 18 reached end of life on 2025-04-30 and Node 20 on 2026-04-30 ([Node.js release schedule](https://github.com/nodejs/Release/blob/main/schedule.json)). You can create a DEV API key under Settings → Extensions → "DEV Community API Keys". Add this to Claude Desktop's `claude_desktop_config.json`:
 
 ```json
 {

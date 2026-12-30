@@ -1,6 +1,6 @@
 ---
-title: "MongoDB Şema Tasarımı: Python ile NoSQL Veri Yönetimi"
-description: "MongoDB şema tasarımı: gömme mi referans mı, şema doğrulama, ESR kuralıyla indeks, aggregation ve transaction. PyMongo async API ile çalışan Python örnekleri."
+title: "MongoDB Şema Tasarımı: Python ve Async PyMongo"
+description: "MongoDB şema tasarımı: gömme mi referans mı, şema doğrulama, ESR kuralıyla indeks, aggregation ve transaction. Python'un async PyMongo API'siyle."
 date: 2025-01-05T14:00:00+03:00
 slug: "mongodb-nosql-veri-yonetimi"
 postType: guide

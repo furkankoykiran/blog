@@ -1,7 +1,8 @@
 ---
-title: "Elasticsearch ile Tam Metin Arama: Production Rehberi"
-description: "Elasticsearch 8/9 ve Python client ile tam metin arama: strict mapping, Türkçe analyzer, alias ile kesintisiz reindex, shard boyutu ve derin sayfalama."
+title: "Elasticsearch ile Üretimde Tam Metin Arama"
+description: "Elasticsearch 8/9 ve Python client ile tam metin arama: strict mapping'ler, dil analyzer'ları, alias ile kesintisiz reindex, shard'lar ve sayfalama."
 date: 2025-08-05T09:00:00+03:00
+lastmod: 2026-12-30T01:15:49+03:00
 slug: "elasticsearch-tam-metin-arama-sistemi"
 postType: guide
 tags: ["databases", "python", "performance", "devops"]
@@ -163,7 +164,7 @@ Log gibi zaman serisi veriler için alias'ı elle yönetmek yerine data stream v
 
 ## Shard ve cluster boyutlandırma
 
-"Kaç shard?" sorusunun cevabı veri boyutuna bağlı. Elastic'in güncel önerisi, shard başına 10 ile 50 GB arası veri ve 200 milyonun altında belge. Çok küçük shard'lar heap ve dosya tanıtıcısı harcar, çok büyükleri ise node kaybında saatlerce taşınır. 8.x'ten beri yeni indeksler varsayılan olarak tek primary shard ile açılıyor; küçük bir katalog için bu genelde yeterli.
+"Kaç shard?" sorusunun cevabı veri boyutuna bağlı. Elastic'in güncel önerisi, shard başına 10 ile 50 GB arası veri ve 200 milyonun altında belge. Çok küçük shard'lar heap ve dosya tanıtıcısı harcar, çok büyükleri ise node kaybında saatlerce taşınır. 7.0'dan beri yeni indeksler varsayılan olarak tek primary shard ile açılıyor; önceki sürümler beş shard oluşturuyordu ([Elasticsearch 7.0 breaking changes](https://www.elastic.co/guide/en/elasticsearch/reference/7.0/breaking-changes-7.0.html)). Küçük bir katalog için tek shard genelde yeterli. Varsayılanı indeks ayarlarında `number_of_shards` ile değiştirebilirsiniz, ancak sonradan değiştirmek reindex gerektirir.
 
 Replica sayısı en az 1 olmalı, ama tek node'lu bir cluster'da replica'nın gideceği başka node olmadığı için cluster sarı kalır. Geliştirme ortamında `number_of_replicas: 0` verin.
 

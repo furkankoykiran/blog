@@ -2,6 +2,7 @@
 title: "Security and API Fixes in Open Source: 3 Pull Requests"
 description: "A Cypher injection in LightRAG, a wrong enum value in the OpenAI Python SDK and hardcoded decimals in Coinbase AgentKit: three PRs, how each ended, and why."
 date: 2026-03-11T17:00:00+03:00
+lastmod: 2026-12-30T01:45:11+03:00
 slug: "security-and-api-fixes"
 postType: contribution
 tags: ["security", "open-source", "python", "api", "databases", "ethereum"]
@@ -33,7 +34,7 @@ LightRAG can store its knowledge graph in Neo4j or Memgraph and separates worksp
 query = f"MATCH (n:`{workspace_label}` {{entity_id: $entity_id}}) RETURN n"
 ```
 
-Values like `$entity_id` are passed as parameters, which is correct. The label, though, is pasted into the query text. A header value containing a backtick could close the label and append arbitrary Cypher. lighthousekeeper1212 reported it in [#2698](https://github.com/HKUDS/LightRAG/issues/2698), and I picked up the fix.
+Values like `$entity_id` are passed as parameters, which is correct. The label, though, is pasted into the query text. A header value containing a backtick could close the label and append arbitrary Cypher. lighthousekeeper1212 reported it in #2698, but that issue has since been deleted, so the original report no longer has a live page. I picked up the fix in [#2713](https://github.com/HKUDS/LightRAG/pull/2713), and after review my commits were merged through [#2792](https://github.com/HKUDS/LightRAG/pull/2792). Those two pull requests, including their review comments and merged code, remain the public record of the fix.
 
 ### First commit and the collision problem
 

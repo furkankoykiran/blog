@@ -1,7 +1,8 @@
 ---
 title: "SDK ve CLI Katkılarım: Jules, NotebookLM, Mission Control"
-description: "Jules SDK, notebooklm-py, cli-agent ve Mission Control'e açtığım dört PR: ikisi merge edildi, ikisi kapandı. Kod örnekleri ve neden öyle bittikleri."
+description: "Jules SDK, notebooklm-py, cli-agent ve Mission Control'e dört PR: ikisi merge edildi, ikisi kapandı. Kod, tasarım tercihleri ve her birinin neden öyle bittiği."
 date: 2026-03-11T18:00:00+03:00
+lastmod: 2026-12-30T01:38:49+03:00
 slug: "python-sdk-cli"
 postType: contribution
 tags: ["python", "typescript", "open-source", "tooling", "ai-agents", "asyncio"]
@@ -19,14 +20,14 @@ Durumlar ve tarihler GitHub'daki PR kayıtlarından.
 
 | Proje | PR | Dil | Konu | Durum |
 | :--- | :--- | :--- | :--- | :--- |
-| google-labs-code/jules-sdk | [#184](https://github.com/google-labs-code/jules-sdk/pull/184) | TypeScript | `session.delete()` | Merge edildi, 16 Mart 2026 |
+| [Jules SDK](https://www.npmjs.com/package/@google/jules-sdk) | #184 | TypeScript | `session.delete()` | Merge edildi, 16 Mart 2026 |
 | teng-lin/notebooklm-py | [#174](https://github.com/teng-lin/notebooklm-py/pull/174) | Python | Notebook metadata dışa aktarma | Merge edildi, 11 Mart 2026 |
 | amranu/cli-agent | [#7](https://github.com/amranu/cli-agent/pull/7) | Python | `/health` komutu | Kapandı |
 | builderz-labs/mission-control | [#271](https://github.com/builderz-labs/mission-control/pull/271) | TypeScript | Gateway'siz çalışma modu | Kapandı, #291'e dahil edildi |
 
 ## Jules SDK: oturum silme
 
-Jules, Google Labs'in asenkron kodlama ajanı. jules-sdk de onun TypeScript istemcisi. API'de oturum silmek için bir endpoint vardı ama SDK'da karşılığı yoktu. Bu eksik [#105](https://github.com/google-labs-code/jules-sdk/issues/105) numaralı issue'da duruyordu. PR'ım `SessionClient`'a bir `delete()` metodu ekledi:
+Jules, Google Labs'in asenkron kodlama ajanı. [`@google/jules-sdk`](https://www.npmjs.com/package/@google/jules-sdk) da onun TypeScript istemcisi; özgün GitHub reposu sonradan kaldırıldı. API'de oturum silmek için bir endpoint vardı ama SDK'da karşılığı yoktu. Bu eksik #105 numaralı issue'da duruyordu. PR'ım (#184) `SessionClient`'a bir `delete()` metodu ekledi:
 
 ```ts
 async delete(): Promise<void> {

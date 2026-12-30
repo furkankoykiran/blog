@@ -1,6 +1,6 @@
 ---
 title: "Keploy Katkım: Go'da defer ve HTTP Body Sızıntısı"
-description: "Keploy'a merge edilen iki PR'ım: kapatılmış dosyayı okuyan bir fonksiyon ve kapatılmayan HTTP response body'leri. Go'da defer ve bağlantı yeniden kullanımı."
+description: "Keploy'a merge edilen iki PR'ım: kapatılmış dosyayı okuyan bir fonksiyon ve kapatılmayan HTTP response body'leri. Go'da defer hakkında öğrettikleri."
 date: 2026-03-20T18:00:00+03:00
 slug: "keploy-acik-kaynak-katkim"
 postType: contribution

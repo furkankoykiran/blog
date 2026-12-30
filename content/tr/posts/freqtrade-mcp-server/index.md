@@ -1,5 +1,5 @@
 ---
-title: "freqtrade-mcp: Freqtrade Botuma Claude Üzerinden Sormak"
+title: "freqtrade-mcp: Freqtrade Botu İçin MCP Sunucusu"
 description: "Freqtrade'in REST API'sini Claude ve diğer MCP istemcilerine açan TypeScript MCP sunucum: 19 araç, kurulum, kod yapısı ve canlı işlemde dikkat edilecekler."
 date: 2026-04-04T13:00:00+03:00
 slug: "freqtrade-mcp-server-tr"

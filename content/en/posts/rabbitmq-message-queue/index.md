@@ -2,6 +2,7 @@
 title: "RabbitMQ Message Queues with aio-pika: Reliable Setup"
 description: "How to stop losing messages in RabbitMQ: prefetch, publisher confirms, quorum queues and dead letter exchanges, with working Python aio-pika examples."
 date: 2025-08-18T10:30:00+03:00
+lastmod: 2026-12-30T01:41:23+03:00
 slug: "rabbitmq-message-queue"
 postType: guide
 tags: ["messaging", "python", "asyncio", "monitoring"]
@@ -12,7 +13,7 @@ draft: false
 
 A RabbitMQ message queue looks simple: one service publishes, another consumes. The questions that matter in production are different. Does a message survive a broker restart? Who picks it up if a consumer crashes mid-task? Can one bad message block the queue forever?
 
-This post covers the settings I use when I run RabbitMQ from Python with `aio-pika`. The examples target RabbitMQ 4.x and aio-pika 9.x.
+This post covers the settings I use when I run RabbitMQ from Python with `aio-pika`. The examples target RabbitMQ 4.x and aio-pika 10.x. aio-pika 10.0 shipped in July 2026 and requires Python 3.11 or newer, while the 9.x line still supports Python 3.10; version 10 also moved from aiormq 6 to aiormq 7 ([aio-pika releases](https://github.com/mosquito/aio-pika/releases)).
 
 ## The shape: exchange, queue and DLX
 

@@ -1,6 +1,6 @@
 ---
-title: "API Kimlik Doğrulama: JWT, OAuth 2.1, API Key ve Passkey"
-description: "API kimlik doğrulama stratejileri: API anahtarlarını güvenle saklamak, JWT tuzakları, OAuth 2.1 ve PKCE, passkey, mTLS ve FastAPI ile doğru yetki kontrolü."
+title: "API Kimlik Doğrulama: JWT, OAuth 2.1 ve Passkey"
+description: "Arayan tarafa göre API kimlik doğrulama: API anahtarlarını saklamak, JWT tuzakları, PKCE ile OAuth 2.1, passkey, servisler arası mTLS ve FastAPI bağımlılıkları."
 date: 2025-06-18T10:00:00+03:00
 slug: "api-kimlik-dogrulama-stratejileri"
 postType: guide

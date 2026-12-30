@@ -1,7 +1,8 @@
 ---
 title: "Flash Loan Arbitraj Botu: Python Prototipimden Dersler"
-description: "Aave V3 flash loan ile DEX arbitrajı: Python botumun yaptığı ve yapamadığı şeyler, kârlılığı zincir üstünde kontrol eden bir Solidity kontratı ve fork testleri."
+description: "Aave V3 flash loan ile DEX arbitrajı: Python botumun yaptığı ve yapamadıkları, kârlılığı zincirde kontrol eden Solidity kontratı ve mainnet fork testleri."
 date: 2024-04-11T12:00:00+03:00
+lastmod: 2026-12-30T01:18:36+03:00
 slug: "building-flash-loan-arbitrage-bot"
 postType: project
 repo: furkankoykiran/Flash-Loan-Arbitrage
@@ -270,7 +271,7 @@ for name, buy, sell in [("Uni->Sushi", UNI_V2, SUSHI), ("Sushi->Uni", SUSHI, UNI
 
 Script'i çalıştırdığımda iki yönde de 10 WETH'lik tur yaklaşık 8,44 WETH geri getirdi, yani 1,5 WETH'ten fazla zarar. Fiyatlar arasında fark yok. Kaybın büyük kısmı fiyat etkisinden geliyor: bu V2 havuzlarındaki likidite artık 10 WETH'lik bir işlemi kaldıracak kadar derin değil. Sadece spot fiyatlara bakan bir bot burada "fırsat" görürdü.
 
-Gerçek bir sistemde bu tahmin yetmez. Sırada şunlar var: Uniswap V3 ve V4 için `QuoterV2` gibi tekliflendiricileri kullanmak, işlem miktarını kâr fonksiyonunu maksimize edecek şekilde seçmek ve göndermeden önce bütün işlemi `eth_call` ile simüle etmek.
+Gerçek bir sistemde bu tahmin yetmez. Uniswap V3 havuzları için `QuoterV2`, V4 havuzları için `V4Quoter` gerekir; bu iki kontrat V3 ve V4 periphery depolarında bulunur ve imzaları farklı olduğu için ayrı sarmalayıcılar yazmak gerekir. İşlem miktarını kâr fonksiyonunu maksimize edecek şekilde seçin ve göndermeden önce bütün işlemi `eth_call` ile simüle edin. İki tekliflendirici de zincir dışı çağrılar için tasarlandı ve zincir durumunu değiştirmeden simüle edilmiş bir takas teklifi döndürür ([Uniswap deployments](https://developers.uniswap.org/deployments)).
 
 ## Rekabet ve risk pratikte
 

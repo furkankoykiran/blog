@@ -2,6 +2,7 @@
 title: "gRPC ile Yüksek Performanslı API'ler: Python asyncio"
 description: "gRPC ve Protobuf ile servisler arası API: grpcio asyncio sunucu ve istemci, streaming, deadline, interceptor, şema evrimi ve HTTP/2 load balancing tuzağı."
 date: 2025-10-22T14:00:00+03:00
+lastmod: 2026-12-30T01:21:57+03:00
 slug: "grpc-ile-yuksek-performansli-apiler"
 postType: guide
 tags: ["api", "python", "asyncio", "performance"]
@@ -12,7 +13,7 @@ draft: false
 
 gRPC ile yüksek performanslı API yazmanın vaadi basit: JSON yerine ikili (binary) Protobuf mesajları, HTTP/1.1 yerine HTTP/2 ve elle yazılmış istemci yerine bir şema dosyasından üretilen tipli kod. Servisler arası iletişimde bu üçü gerçek fark yaratıyor. Tarayıcının çağırdığı bir API'de ise REST çoğu zaman hâlâ daha pratik.
 
-Bu yazıda Python'da `grpcio`'nun asyncio API'si (`grpc.aio`) ile bir servis yazıyorum, ardından production'da karşıma çıkan konulara geçiyorum: deadline, hata kodları, interceptor, şema evrimi ve load balancing. Sunucu ve istemci örneklerini Python 3.12 ve grpcio 1.84 ile çalıştırdım.
+Bu yazıda Python'da `grpcio`'nun asyncio API'si (`grpc.aio`) ile bir servis yazıyorum, ardından production'da karşıma çıkan konulara geçiyorum: deadline, hata kodları, interceptor, şema evrimi ve load balancing. Örnekler Python 3.12 ve grpcio 1.86.1 kullanıyor.
 
 ## gRPC ne zaman mantıklı?
 
@@ -59,10 +60,12 @@ message PriceReply {
 }
 ```
 
+grpcio'yu 1.86.1 ya da daha yeni bir sürüme sabitleyin (ya da 1.84.5 / 1.85.5 kullanın): 1.84.0–1.84.4, 1.85.0–1.85.4 ve 1.86.0 sürümleri CVE-2026-149818'den etkileniyor; bu açık `grpc.aio` sunucusunda kimlik doğrulamadan önce tetiklenen use-after-free ve yakalanmayan istisna ile uzaktan kod çalıştırmaya yol açabiliyor ([OSV danışma belgesi](https://osv.dev/vulnerability/CVE-2026-149818)). Aşağıdaki kurulum komutu bunu zorunlu kılıyor.
+
 Kodu üretmek için:
 
 ```bash
-pip install grpcio grpcio-tools
+pip install "grpcio>=1.86.1" grpcio-tools
 python -m grpc_tools.protoc -I proto --python_out=. --pyi_out=. --grpc_python_out=. proto/stocks.proto
 ```
 

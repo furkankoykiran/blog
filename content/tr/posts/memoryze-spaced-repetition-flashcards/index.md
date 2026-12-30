@@ -2,6 +2,7 @@
 title: "Memoryze: React ve Supabase ile Aralıklı Tekrar Uygulaması"
 description: "Memoryze'ı bir gecede nasıl yazdım: SM-2 algoritması, Supabase ile kimlik doğrulama ve RLS, Framer Motion ile 3D kart çevirme ve düzeltmem gereken iki hata."
 date: 2026-02-05T14:00:00+03:00
+lastmod: 2026-12-30T01:24:45+03:00
 slug: "memoryze-flashcard-spaced-repetition"
 postType: project
 repo: furkankoykiran/Memoryze
@@ -28,11 +29,13 @@ Uygulamayı 5 Şubat 2026 gecesi, yaklaşık iki saatlik bir oturumda yazdım. R
 ## Stack ve mimari
 
 - React 19 ve TypeScript, Vite 7 ile derleniyor.
-- Tailwind CSS 3 ile koyu temalı, cam efektli bir arayüz.
+- Tailwind CSS 4 ile koyu temalı, cam efektli bir arayüz.
 - Framer Motion 12 animasyonlar için.
 - Supabase: PostgreSQL veritabanı ve e-posta/şifre ile kimlik doğrulama, şifre sıfırlama dahil.
 - react-i18next ile Türkçe ve İngilizce arayüz, tarayıcı diline göre otomatik seçim.
 - React Router 7 ve GitHub Actions ile GitHub Pages'e deploy.
+
+Ocak 2025'te çıkan Tailwind CSS 4, temaları `tailwind.config.js` yerine CSS içindeki `@theme` token'larıyla tanımlar ([Tailwind CSS v4](https://tailwindcss.com/blog/tailwindcss-v4)). Bu sürüm şu anki ana sürüm; Vite tarafında 3.x'te yaygın olan PostCSS kurulumunun yerini `@tailwindcss/vite` eklentisi alır.
 
 Ayrı bir backend yok, tarayıcı doğrudan Supabase'le konuşuyor. Veri modeli iki tablodan oluşuyor: `decks` ve her kartın ön yüzünü, arka yüzünü ve tekrar durumunu tutan `cards`.
 

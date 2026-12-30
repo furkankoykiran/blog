@@ -1,6 +1,6 @@
 ---
-title: "CLI-Anything'e Tarayıcı Desteği: İlk MCP Backend Katkım"
-description: "CLI-Anything'e DOMShell MCP sunucusu üzerinden tarayıcı otomasyonu ekleyen PR #118'in hikâyesi: mimari, review süreci, merge sonrası çıkan hatalar ve dersler."
+title: "CLI-Anything Browser Harness: İlk MCP Backend PR'ım"
+description: "PR #118 ile CLI-Anything'e DOMShell MCP üzerinden tarayıcı otomasyonu: mimari, review, merge sonrası çıkan hatalar ve bir güvenlik düzeltmesi."
 date: 2026-03-22T21:00:00+03:00
 slug: "cli-anything-browser-automation-katkim"
 postType: contribution
