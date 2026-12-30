@@ -12,7 +12,7 @@ draft: false
 
 Chrome'u Windows'un 8.3 kısa yoluyla bir kez açmak çerezlerini silebilir ve eklentilerini sıfırlayabilir. Önce kendi kısayollarına bak: Windows'ta kısayola sağ tıkla, Özellikler penceresinde Hedef alanını oku. Orada `PROGRA~1` görüyorsan yolu uzun haliyle değiştir. Başlat menüsü ve görev çubuğu kısayollarına da bak; Hedef alanındaki tırnak işaretlerini koru.
 
-Aynı şeyi tarayıcıyı başlatan betiklerde, zamanlanmış görevlerde ve araç ayarlarında da ara. 8.3 kısa yolu, Windows'un uzun klasör adlarını kısaltmak için kullandığı eski bir yöntem. Kısa yollar boşluk içermediği için eski betiklerde ve araç ayarlarında hâlâ görülür. `C:\Program Files\Google\Chrome\Application\chrome.exe` yolu kısa yazımda `C:\PROGRA~1\Google\Chrome\APPLIC~1\chrome.exe` oluyor. İki yol da aynı dosyayı gösteriyor, yine de Chrome bunu ayırt edemiyor. Kısayolu düzelttikten sonra Chrome'u normal yoldan açıp kısayolu bir kez dene.
+Aynı şeyi tarayıcıyı başlatan betiklerde, zamanlanmış görevlerde ve araç ayarlarında da ara. 8.3 kısa yolu, Windows'un uzun klasör adlarını kısaltmak için kullandığı eski bir yöntem. Kısa yollar boşluk içermediği için eski betiklerde ve araç ayarlarında hâlâ görülür. `C:\Program Files\Google\Chrome\Application\chrome.exe` yolu kısa yazımda `C:\PROGRA~1\Google\Chrome\APPLIC~1\chrome.exe` oluyor. İki yol da aynı dosyayı gösteriyor, yine de Chrome bunu ayırt edemiyor. Kısayolları ve betikleri tam uzun yolda tut, Chrome'u normal yoldan aç ve `~1` kısa yolunu gerçek profilde hiç deneme.
 
 ## Kısa yol neden çerezleri siliyor?
 
