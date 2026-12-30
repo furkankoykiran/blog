@@ -2,7 +2,6 @@
 title: "API Kimlik Doğrulama: JWT, OAuth 2.1 ve Passkey"
 description: "Arayan tarafa göre API kimlik doğrulama: API anahtarlarını saklamak, JWT tuzakları, PKCE ile OAuth 2.1, passkey, servisler arası mTLS ve FastAPI bağımlılıkları."
 date: 2025-06-18T10:00:00+03:00
-lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-kimlik-dogrulama-stratejileri"
 postType: guide
 tags: ["api", "security", "python", "fastapi"]
@@ -11,23 +10,27 @@ coverAlt: "Kullanıcıların, uygulamaların ve servislerin bir API'ye farklı k
 draft: false
 ---
 
-API doğrulamasını API'yi kimin çağırdığına göre seçin. Kendi web uygulamanız için sunucu taraflı oturum ve passkey kullanın; mobil ve üçüncü taraf uygulamalar için PKCE'lı OAuth 2.1; script'ler için hash'lenmiş API anahtarı; kendi servisleriniz arası için mTLS ya da client credentials. Tablo kısa özet. 2026-12-30'da Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 ve OpenSSL 3.0.13 ile yerelde denendi. Aşağıdaki API anahtarı, JWT, FastAPI, sertifika ve passkey seçeneği kontrolleri de o çalıştırmadan geliyor.
+API kimlik doğrulama hakkında okuduğum yazıların çoğu tek bir yönteme odaklanıyor: "JWT kullan" ya da "JWT kullanma". Bence doğru yöntem, API'yi kimin çağırdığına bağlı. Bu yazıda API kimlik doğrulama stratejilerini çağıran türüne göre ayırıyorum: API anahtarları, JWT ve tuzakları, OAuth 2.1, passkey'ler ve servisler arası mTLS. Sonunda da bunları FastAPI'de nasıl bağladığımı gösteriyorum.
 
-## Yöntemi çağırana göre seçin
+Önce iki kavramı ayırmak gerekiyor. Kimlik doğrulama (authentication) "bu kim?" sorusunu, yetkilendirme (authorization) "bu kişi bunu yapabilir mi?" sorusunu cevaplıyor. Güvenlik açıklarının önemli bir kısmı ikincisinin atlanmasından çıkıyor: kullanıcı doğru doğrulanıyor ama başkasının kaydına erişip erişmediği kontrol edilmiyor.
+
+## Kim çağırıyor, ne kullanmalı?
 
 | Çağıran | Önerim |
 |---|---|
-| Tarayıcıdaki kendi web uygulamanız | `HttpOnly` çerezde sunucu taraflı oturum; girişte passkey |
-| Dış kimlik sağlayıcı kullanan mobil uygulama veya SPA | OAuth 2.1 Authorization Code + PKCE, ayrıca OIDC |
-| Kullanıcı adına çalışan üçüncü taraf uygulama | Scope'lu OAuth 2.1 |
-| Script'lerden API çağıran geliştirici | API anahtarı |
-| Birbirini çağıran kendi servisleriniz | OAuth client credentials ya da mTLS |
+| Tarayıcıdaki kendi web uygulamanız | Sunucu taraflı oturum + `HttpOnly` çerez; girişte passkey |
+| Mobil uygulama veya SPA, dış kimlik sağlayıcıyla | OAuth 2.1 Authorization Code + PKCE, OIDC |
+| Kullanıcı adına çalışan üçüncü taraf uygulama | OAuth 2.1, kapsamlı (scope) erişim |
+| Kendi script'iyle API'yi kullanan geliştirici | API anahtarı |
+| Kendi servisleriniz arası | OAuth client credentials ya da mTLS |
 
-Kimlik doğrulama "bu kim?" sorusunu, yetkilendirme "bu kayda dokunabilir mi?" sorusunu yanıtlar. Kullanıcı doğru gelse bile ikinci kontrol atlanırsa başkasının verisi okunabilir.
+## API anahtarları: düz metin saklamayın
 
-## API anahtarı: hash'leyin, bir kez gösterin
+Hâlâ çok sık gördüğüm bir hata, API anahtarlarını veritabanında düz metin olarak tutmak. Veritabanı dökümü sızarsa bütün müşterilerin anahtarı da sızar. Anahtarları parolalar gibi ele alıyorum:
 
-API anahtarına parola gibi davranın: güçlü rastgele kaynaktan üretin, kullanıcıya bir kez gösterin, veritabanında sadece hash'ini saklayın. Tanınabilir önek, [GitHub secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning) gibi araçların sızan anahtarı yakalamasını sağlar.
+1. Anahtarı güçlü bir rastgele kaynakla ve tanınabilir bir önekle üretmek.
+2. Kullanıcıya sadece bir kez göstermek.
+3. Veritabanına sadece hash'ini yazmak.
 
 ```python
 import hashlib
@@ -43,33 +46,32 @@ def new_api_key() -> tuple[str, str]:
 
 def hash_api_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
-
-
-key, stored = new_api_key()
-print(key.startswith(PREFIX), len(key), len(stored), hash_api_key(key) == stored)
 ```
 
-Yerel çalıştırma şu çıktıyı verdi:
+Burada sık sık Argon2 önerilir. Parolalar için doğru, API anahtarları için gereksiz. Argon2 ve bcrypt, tahmin edilebilir kısa parolalara karşı kaba kuvveti yavaşlatmak için tasarlandı. 256 bitlik rastgele bir anahtarı kaba kuvvetle bulmak zaten mümkün değil. Üstelik her istekte anahtarı doğrulamanız gerekiyor ve yavaş bir hash her isteğe onlarca milisaniye ekler. SHA-256 burada doğru araç ve hash üzerinden indeksli arama yapabiliyorsunuz. Ek bir önlem isterseniz sunucuda tuttuğunuz bir gizli anahtarla HMAC alabilirsiniz; o zaman sadece veritabanını ele geçiren biri hash'leri test edemez.
 
-```text
-True 51 64 True
-```
+Önek de bir işe yarıyor: GitHub'ın secret scanning'i gibi araçlar, bir anahtar yanlışlıkla bir repoya düştüğünde onu desenden tanıyabiliyor. Anahtarlara kapsam (sadece okuma gibi), son kullanma tarihi ve kullanıcının kendisinin yenileyip iptal edebileceği bir arayüz eklemek de işin parçası.
 
-Argon2 kısa ve tahmin edilebilir parolalar içindir. 256 bitlik rastgele anahtarı kaba kuvvetle bulmak zaten mümkün değil; yavaş hash her isteğe milisaniyeler ekler. SHA-256 hızlıdır ve hash üzerindeki indeksle aramaya izin verir. Ek bir katman isterseniz anahtarı sunucudaki bir sırla HMAC'leyin. Scope, son kullanma tarihi ve kullanıcının anahtarını döndürüp iptal edebileceği bir ekran da ekleyin.
+## JWT tuzakları ve sıkı doğrulama
 
-## JWT: algoritmayı ve zorunlu alanları sabitle
+JWT hakkında okuduğum uyarıların çoğu aslında eksik doğrulama hakkında. Gördüğüm başlıca tuzaklar:
 
-JWT hatalarının çoğu gevşek doğrulamadan çıkar: `alg: none` kabul etmek, aynı anahtarla HS256 ve RS256'ya izin vermek, `aud` ve `iss` kontrolünü atlamak ya da günler süren token vermek. `algorithms=["RS256"]` sabitleyin, `exp`, `iat`, `sub`, `aud` ve `iss` alanlarını zorunlu tutun, erişim token'larını kısa tutun.
+- `alg: none`: Token başlığında algoritmayı `none` yapıp imzayı silmek. Algoritmayı token'dan okuyan kütüphaneler bunu kabul edebiliyordu.
+- Algoritma karıştırma: Sunucu RS256 bekliyor ama saldırgan HS256 ile, sunucunun açık anahtarını gizli anahtar gibi kullanarak imzalıyor. Algoritma listesine ikisini birden koyarsanız açık kalırsınız.
+- `aud` ve `iss` kontrol edilmiyor: Başka bir servis için verilmiş geçerli bir token sizin API'nizde de kabul ediliyor.
+- Uzun ömürlü erişim token'ları: İptal edilemedikleri için çalınan bir token günlerce çalışıyor.
+- Hassas veri: JWT varsayılan olarak şifreli değil, sadece imzalı. Payload'ı herkes base64 ile okuyabiliyor.
+
+Bunların hepsine karşı aynı reçeteyi uyguluyorum: algoritmayı sabit vermek, `aud`, `iss` ve `exp` alanlarını zorunlu kılmak, erişim token ömrünü 5 ile 15 dakika arasında tutmak. PyJWT ile bir kimlik sağlayıcının imzaladığı token'ı doğrulamak şöyle:
 
 ```python
-import os
 import jwt
 from jwt import PyJWKClient
 
-ISSUER = os.environ.get("ISSUER", "https://auth.example.com/")
+ISSUER = "https://auth.example.com/"
 AUDIENCE = "https://api.example.com"
-JWKS_URL = os.environ.get("JWKS_URL", "https://auth.example.com/.well-known/jwks.json")
-jwks_client = PyJWKClient(JWKS_URL)
+# Gerçek adres: ISSUER + ".well-known/openid-configuration" içindeki jwks_uri
+jwks_client = PyJWKClient("https://auth.example.com/.well-known/jwks.json")
 
 
 def verify_access_token(token: str) -> dict:
@@ -85,35 +87,44 @@ def verify_access_token(token: str) -> dict:
     )
 ```
 
-Testte `ISSUER` ve `JWKS_URL` geçici bir localhost JWKS sunucusunu gösterdi; geçerli token şu çıktıyı verdi:
+Eski eğitimlerin çoğu `python-jose` kullanır. Kütüphane uzun süre bakımsız kaldı ve FastAPI dokümantasyonu PyJWT'ye geçti, ben de PyJWT kullanıyorum.
 
-```text
-jwt ok: user-1 https://api.example.com products:read
-```
+Token'ı tarayıcıda nerede tuttuğunuz da önemli. `localStorage`'daki bir token, sayfadaki herhangi bir XSS açığıyla okunabilir. Kendi web uygulamanız için `HttpOnly` çerezde bir oturum kimliği çoğu zaman daha güvenli ve daha basit.
 
-Yanlış `aud` değeri taşıyan token `InvalidAudienceError` fırlattı; bir sırla HS256 imzalanmış token `PyJWKClientError` ile reddedildi. Token'ı `localStorage` içinde tutmayın; kendi web uygulamanız için `HttpOnly` çerezde oturum genelde daha güvenli ve daha basittir. Ayrıntılar için [PyJWT dokümanına](https://pyjwt.readthedocs.io/) ve [FastAPI JWT rehberine](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/), en iyi uygulamalar için [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) belgesine bakın.
+PASETO bazen JWT'nin yerini alan "yeni standart" olarak sunulur, bu abartılı. PASETO'nun tasarımı gerçekten daha güvenli; algoritma seçimini geliştiriciye bırakmıyor, `v4.public` Ed25519 ile imzalıyor, `v4.local` payload'ı şifreliyor. Ama ekosistemi küçük ve kimlik sağlayıcıların neredeyse hiçbiri PASETO vermiyor. Yukarıdaki gibi sıkı doğrulanan bir JWT çoğu proje için yeterli.
 
 ## Oturum mu, token mı?
 
 | | Sunucu taraflı oturum (Redis) | Kısa ömürlü JWT + refresh token |
 |---|---|---|
-| İptal | Anında; kaydı sil | Erişim token'ı süresi dolana kadar geçerli; refresh token iptal edilebilir |
-| İstek başına | Bir Redis okuması | Sadece imza kontrolü |
-| Nerede uygun | Kendi web uygulamanız | Birden fazla servis, mobil, dış kimlik sağlayıcı |
+| İptal | Anında, kaydı silmek yeterli | Erişim token'ı süresi dolana kadar geçerli; refresh token iptal edilebilir |
+| Her istekte | Bir Redis okuması | Sadece imza doğrulama |
+| En uygun olduğu yer | Kendi web uygulamanız | Birden fazla servis, mobil, dış kimlik sağlayıcı |
 
-"JWT'ler iptal edilemez" cümlesi fazla keskin. Erişim token'larını kısa tutup refresh token'ları sunucuda saklarsanız "her yerden çıkış" refresh token'ları silmek olur. En kötü durumda çalınan erişim token'ı birkaç dakika daha çalışır. Bu kabul edilemezse ihtiyacınız olan şey oturumdur.
+"JWT iptal edilemez" sık duyulan ama fazla keskin bir ifade. Erişim token'larını kısa tutup refresh token'ları sunucuda saklarsanız, "tüm cihazlardan çıkış" refresh token'ları silmek demek. En kötü ihtimalle çalınan erişim token'ı birkaç dakika daha çalışır. Bunu kabul edemiyorsanız ihtiyacınız olan şey zaten oturum.
 
-## OAuth 2.1 ve OpenID Connect: standart akışı kullanın
+## OAuth 2.1 ve OpenID Connect
 
-OAuth yetkilendirme içindir, OpenID Connect üzerine kimlik ekler. OAuth 2.1 taslağı Authorization Code kullanan her istemci için PKCE ister, implicit akışı ve password grant'i kaldırır, redirect URI'lerini birebir eşleştirir ve public istemcilerde refresh token'ları her kullanımda yeniler. Başlamadan önce [OAuth 2.1 taslağına](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) ve [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) belgesine bakın.
+OAuth yetkilendirme protokolü: "bu uygulama benim adıma fotoğraflarıma erişebilir mi?" OpenID Connect ise üzerine kimlik katmanını ekliyor: "giriş yapan kişi kim?"
 
-Redis'te sunucu taraflı oturum anında iptal edilir; kaydı silmek yeter. Kısa ömürlü JWT ve sunucudaki refresh token servisler arasında çalışır; çalınan erişim token'ı en fazla birkaç dakika yaşar. [DPoP (RFC 9449)](https://www.rfc-editor.org/rfc/rfc9449) ya da [mTLS'e bağlı token (RFC 8705)](https://www.rfc-editor.org/rfc/rfc8705) token'ı bir anahtara bağlar, tek başına çalınsa bile işe yaramaz. Kendi yetkilendirme sunucunuzu yazmayın; Keycloak, Ory Hydra ya da yönetilen bir sağlayıcı kullanın.
+OAuth 2.1 taslağı (draft-ietf-oauth-v2-1), yıllar içinde biriken güvenlik derslerini tek belgede topluyor. RFC 9700 olarak yayımlanan OAuth 2.0 güvenlik en iyi uygulamaları belgesi de aynı yönde. Pratikte değişenler:
 
-## Passkey: sadece açık anahtarı saklayın
+- Authorization Code akışında PKCE her istemci için zorunlu, sadece mobil için değil.
+- Implicit akış ve kullanıcının parolasını doğrudan uygulamaya verdiği password grant kaldırıldı.
+- Redirect URI'ler tam eşleşmeyle kontrol ediliyor, joker karakter yok.
+- Tarayıcı ve mobil gibi açık istemcilerde refresh token ya her kullanımda yenileniyor (rotation) ya da istemciye bağlanıyor.
 
-Passkey WebAuthn kullanır: özel anahtar cihazdan çıkmaz, imza alan adına bağlıdır ve sunucu yalnızca açık anahtarı ve imza sayacını saklar. Bu, parola sızıntısını, credential stuffing'i ve oltalama sayfalarının çoğunu tek seferde durdurur.
+Token'ı istemciye bağlamanın iki standart yolu var: DPoP (RFC 9449) ve mTLS ile sertifikaya bağlı token'lar (RFC 8705). İkisinde de çalınan bir token, sahibinin özel anahtarı olmadan işe yaramıyor.
+
+Kendi yetkilendirme sunucunuzu yazmayın. Bu, kendi kriptografi kütüphanenizi yazmaya benziyor. Keycloak, Ory Hydra ya da Auth0 gibi yönetilen bir servis kullanın, API'niz sadece yukarıdaki gibi token doğrulasın.
+
+## Passkey: parolasız ve oltalamaya dayanıklı giriş
+
+Kullanıcı girişi için son yıllardaki en büyük değişiklik passkey'ler. WebAuthn tabanlı bu yöntemde sunucu sadece açık anahtarı saklıyor; özel anahtar cihazdan çıkmıyor. İmza alan adına bağlı olduğu için sahte bir giriş sayfası kullanıcının passkey'ini kullanamıyor. Parola sızıntısı, credential stuffing ve oltalama saldırılarının büyük kısmı bu yüzden işe yaramıyor.
 
 ![Dört adımda passkey kaydı: challenge, navigator.credentials.create(), sunucu doğrulaması, ardından yalnızca credential_id ve açık anahtar saklanır](img/passkey-flow.webp "Sunucu açık anahtarı saklar; özel anahtar cihazdan çıkmaz")
+
+Python tarafında `webauthn` (py_webauthn) kütüphanesini kullanıyorum. Kaydın sunucu tarafı iki fonksiyon:
 
 ```python
 from webauthn import generate_registration_options, options_to_json, verify_registration_response
@@ -138,6 +149,7 @@ def start_registration(user_id: bytes, email: str) -> tuple[str, bytes]:
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
     )
+    # challenge'ı kullanıcının oturumunda saklayın; JSON'u tarayıcıya gönderin
     return options_to_json(options), options.challenge
 
 
@@ -151,17 +163,13 @@ def finish_registration(credential_json: str, expected_challenge: bytes):
     return verified.credential_id, verified.credential_public_key, verified.sign_count
 ```
 
-`webauthn` 3.1.0 ile yerelde üretilen kayıt seçenekleri şu çıktıyı verdi:
+Giriş akışı aynı yapıda: `generate_authentication_options` ve `verify_authentication_response`. Passkey'i tek giriş yöntemi yapmadan önce bir kurtarma yolu (ikinci bir passkey ya da e-posta ile doğrulama) planlamak gerekiyor.
 
-```text
-passkey options: example.com 86 64
-```
+## Servisler arası: mTLS
 
-Challenge 64 byte'tı, 86 karakterlik metne kodlandı. Doğrulama için tarayıcıda gerçek bir authenticator gerekir; [py_webauthn örneklerine](https://github.com/duo-labs/py_webauthn) ve [WebAuthn spesifikasyonuna](https://www.w3.org/TR/webauthn-3/) bakın. Passkey'i tek giriş yöntemi yapmadan önce ikinci bir passkey ya da e-posta doğrulamalı yedek gibi bir kurtarma planı hazırlayın.
+İç ağdaki servislerin birbirine kimlik sormadan güvenmesi, saldırgan bir kez içeri girdiğinde her şeye erişmesi demek. mTLS'te iki taraf da sertifika gösteriyor ve doğruluyor. Bunu uygulama kodunda değil, reverse proxy'de ya da bir service mesh'te (Istio, Linkerd) yapmak daha pratik. Mesh sertifikaları otomatik üretip yeniliyor.
 
-## Servisler arası: mTLS sertifikaları
-
-mTLS'te iki taraf da sertifikasını gösterir ve karşı tarafınkini doğrular. Bunu uygulama kodunda değil reverse proxy'de ya da Istio, Linkerd gibi bir service mesh'te yapmak daha pratik; mesh sertifikaları üretip yeniler. Sertifikaları elle üretiyorsanız `subjectAltName` ve doğru extended key usage alanlarını atlamayın:
+Elle kurmak isterseniz OpenSSL komutlarında iki şeyi atlamayın: sertifikada `subjectAltName` olmalı (güncel istemciler sadece CN'ye bakmıyor) ve sertifikanın sunucu mu istemci mi olduğu belirtilmeli:
 
 ```bash
 # İç CA
@@ -175,7 +183,7 @@ printf "subjectAltName=DNS:api.internal\nextendedKeyUsage=serverAuth\n" > server
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out server.crt -days 90 -extfile server.ext
 
-# İstemci sertifikası
+# İstemci sertifikası (çağıran servis)
 openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
   -keyout client.key -out client.csr -subj "/CN=billing-service"
 printf "extendedKeyUsage=clientAuth\n" > client.ext
@@ -183,38 +191,35 @@ openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out client.crt -days 90 -extfile client.ext
 ```
 
-OpenSSL 3.0.13 iki sertifikayı da doğruladı; çıktı:
+```nginx
+server {
+    listen 443 ssl;
+    server_name api.internal;
 
-```text
-server.crt: OK
-client.crt: OK
-DNS:api.internal
-TLS Web Server Authentication
-TLS Web Client Authentication
+    ssl_certificate         /etc/nginx/certs/server.crt;
+    ssl_certificate_key     /etc/nginx/certs/server.key;
+    ssl_client_certificate  /etc/nginx/certs/ca.crt;
+    ssl_verify_client       on;
+    ssl_verify_depth        1;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header X-Client-DN $ssl_client_s_dn;
+    }
+}
 ```
 
-nginx tarafında `ssl_client_certificate` alanına CA'yı verin, `ssl_verify_client on` yapın ve uygulamaya `$ssl_client_s_dn` aktarın; ayrıntılar [nginx SSL modülü dokümanında](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_verify_client). Geçerli sertifikası olmayan istemci TLS el sıkışmasında reddedilir.
+Geçerli istemci sertifikası olmayan bağlantı TLS el sıkışması sırasında reddediliyor. TCP bağlantısı kuruluyor, bağlantıyı TLS aşaması kesiyor. `X-Client-DN` header'ı uygulamaya hangi servisin çağırdığını söylüyor; `proxy_set_header` istemcinin aynı adla gönderebileceği header'ın üzerine yazdığı için güvenilir. `curl --cert client.crt --key client.key --cacert ca.crt https://api.internal/` ile test edebilirsiniz.
 
-## FastAPI: doğrulamayı bağımlılıkta yapın
+## FastAPI'de yetki kontrolü: bağımlılıklar
 
-`@app.middleware("http")` içinde `HTTPException` fırlatmak işe yaramaz: FastAPI'nin hata işleyicileri middleware'den gelen istisnayı yakalamaz, istemci 401 yerine 500 alır. Testte bu desen:
+Token'ı bir `@app.middleware("http")` içinde doğrulayıp `HTTPException` fırlatmak sık görülen bir hata. Bu çalışmıyor: middleware içinden fırlatılan `HTTPException` FastAPI'nin hata işleyicilerine ulaşmıyor ve istemci 401 yerine 500 görüyor. Geçersiz token için 403 dönmek de yanlış, doğrusu 401. 403, kimliği belli ama yetkisi olmayan kullanıcı için.
 
-```python
-@app.middleware("http")
-async def auth_mw(request, call_next):
-    if "authorization" not in request.headers:
-        raise HTTPException(401, "missing")
-    return await call_next(request)
-```
-
-```text
-middleware missing: 500
-```
-
-Bunun yerine bağımlılık kullanın. Yetki kontrolü endpoint imzasında görünür; eksik ya da geçersiz token 401 alır, scope'u olmayan geçerli token 403.
+Bağımlılık olarak yazınca hem bu sorunlar çözülüyor hem de yetki kontrolü endpoint imzasında görünür oluyor:
 
 ```python
 from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -226,9 +231,7 @@ def current_claims(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> dict:
     unauthorized = HTTPException(
-        status.HTTP_401_UNAUTHORIZED,
-        "Invalid or missing token",
-        headers={"WWW-Authenticate": "Bearer"},
+        status.HTTP_401_UNAUTHORIZED, "Invalid or missing token", headers={"WWW-Authenticate": "Bearer"}
     )
     if creds is None:
         raise unauthorized
@@ -248,24 +251,14 @@ def require_scope(scope: str):
 
 
 @app.delete("/products/{product_id}", status_code=204)
-def delete_product(
-    product_id: int,
-    claims: Annotated[dict, Depends(require_scope("products:write"))],
-):
-    return None
+def delete_product(product_id: int, claims: Annotated[dict, Depends(require_scope("products:write"))]):
+    ...
 ```
 
-FastAPI test client çıktısı:
+Bağımlılıkları bilerek düz `def` yazdım. `PyJWKClient` anahtarları senkron HTTP ile çekip önbelleğe alıyor; `def` olunca FastAPI bunu thread pool'da çalıştırıyor ve event loop bloklanmıyor.
 
-```text
-no token: 401
-bad token: 401
-wrong scope: 403
-ok token: 204
-```
+Bir de denetim kaydı (audit log): kimin, ne zaman, hangi kaynağa ne yaptığını yapılandırılmış JSON olarak yazıp uygulama sunucusunun dışındaki bir log sistemine göndermek. Bir olay olduğunda ilk soracağınız soru bu olacak.
 
-Bağımlılıklar bilerek sıradan `def` olarak yazıldı. `PyJWKClient` anahtarları senkron HTTP ile çekip önbelleğe alır; FastAPI bunu thread pool'da çalıştırır ve event loop bloklanmaz. Kimin hangi kaynağı değiştirdiğini yapılandırılmış JSON audit log'a yazın ve logu uygulama sunucusunun dışına gönderin.
+## Sırada ne var
 
-## Yeni bir API için tercihim
-
-Yeni projede web arayüzü için oturum ve passkey, dış geliştiriciler için scope'lu API anahtarı, servisler arasında mTLS ya da client credentials kullanırım. Giriş endpoint'ine [API hız sınırlama yazısındaki](/posts/python-hiz-sinirla-api-throttling/) limiti koyun; oturumları saklamak için [Redis oturum yönetimine](/posts/redis-onbellekleme-oturum-yonetimi/) bakın. Resmi kaynaklar: [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725), [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700), [OAuth 2.1 taslağı](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) ve [passkeys.dev](https://passkeys.dev/).
+Kendi projem için başlangıç noktam şu: web arayüzü için oturum ve passkey, dış istemciler için kapsamlı API anahtarları, servisler arası için mTLS ya da client credentials. Kaba kuvvet denemelerini yavaşlatmak için [API rate limiting](/posts/python-hiz-sinirla-api-throttling/) yazısındaki limiti giriş endpoint'ine koyun; oturumları saklamak için [Redis ile oturum yönetimi](/posts/redis-onbellekleme-oturum-yonetimi/) yazısına bakın. Referans olarak [RFC 8725 (JWT en iyi uygulamaları)](https://www.rfc-editor.org/rfc/rfc8725), [RFC 9700 (OAuth 2.0 güvenlik en iyi uygulamaları)](https://www.rfc-editor.org/rfc/rfc9700) ve [passkeys.dev](https://passkeys.dev/) en faydalı kaynaklar.

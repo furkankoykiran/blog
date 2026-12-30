@@ -2,7 +2,6 @@
 title: "Solidity Security and Gas Optimization: A Practical Guide"
 description: "Reentrancy, access control, proxy pitfalls, oracle manipulation and gas optimization in Solidity 0.8 with OpenZeppelin 5, plus Foundry tests and a checklist."
 date: 2024-03-15T12:00:00+03:00
-lastmod: 2026-12-30T06:10:00+03:00
 slug: "solidity-security-gas-optimization"
 postType: guide
 tags: ["web3", "ethereum", "security", "testing", "performance"]
@@ -11,13 +10,17 @@ coverAlt: "EVM execution diagram illustrating Solidity smart contract security a
 draft: false
 ---
 
-Secure a contract before you optimize it. Put state updates before external calls, give roles to separate keys, treat outside prices and signatures as hostile, then measure gas instead of guessing. These are the checks I run before deploying a contract. Every example below was compiled and tested on 2026-12-30 with Solidity 0.8.39, OpenZeppelin Contracts 5.6.1, Foundry 1.11.0 and forge-std 1.18.0.
+Smart contract security is the part of Web3 that takes the longest to sink in if you come from backend work. On a server, a bad deploy gets rolled back. On Ethereum the code stays where you put it, and it decides who can move the money inside it.
 
-## Reentrancy: update state before the call
+These are the notes I kept while doing Web3 work, cleaned up. Security and gas optimization share one post because they touch the same code. A contract too expensive to use is as useless as a cheap one that can be drained. The examples compile with Solidity 0.8.x and OpenZeppelin Contracts 5, and the tests use forge-std and pass.
 
-When a contract sends ETH, it pauses and lets the receiver run code. A receiver contract can call `withdraw()` again before the first call finishes. If the balance is still set, the vault pays twice.
+## Reentrancy
 
-```solidity {title="src/Vaults.sol"}
+Reentrancy drained The DAO in 2016 and still shows up in audit reports. Whenever a contract sends ETH or calls another contract, it hands control to the other side. If that side is a contract, it can call back into the same function before the first call finishes.
+
+The broken pattern:
+
+```solidity
 contract VulnerableVault {
     mapping(address => uint256) public balances;
 
@@ -38,7 +41,13 @@ contract VulnerableVault {
 }
 ```
 
-The fix is Checks-Effects-Interactions: check, update the balance, then send ETH. OpenZeppelin's `ReentrancyGuard` adds a lock with `nonReentrant` as a second layer.
+The attacker's `receive()` calls `withdraw()` again. The balance hasn't been zeroed yet, so the vault pays the same amount over and over.
+
+The fix has two layers. First, Checks-Effects-Interactions: validate, update state, and only then make the external call. The Solidity docs recommend the same pattern in their reentrancy section:
+
+![The Reentrancy section of the Solidity docs: a Checks-Effects-Interactions example that zeroes the balance before transferring, with its explanation](img/solidity-docs-checks-effects-interactions.webp "Cropped from the Solidity 0.8.28 docs. Source: docs.soliditylang.org, quotation")
+
+The second layer is OpenZeppelin's `ReentrancyGuard`:
 
 ```solidity
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -65,13 +74,14 @@ contract SafeVault is ReentrancyGuard {
 }
 ```
 
-![The Reentrancy section of the Solidity docs: a Checks-Effects-Interactions example that zeroes the balance before transferring, with its explanation](img/solidity-docs-checks-effects-interactions.webp "The Solidity 0.8.28 docs use the same Checks-Effects-Interactions order.")
+On post-Cancun chains there's also `ReentrancyGuardTransient`, which keeps the lock in transient storage (EIP-1153) and costs less. Check that your target chain supports the Cancun opcodes before you switch.
 
-On Cancun chains, `ReentrancyGuardTransient` keeps the lock in transient storage (EIP-1153) and costs less. Check that your target chain supports it. The [Solidity security docs](https://docs.soliditylang.org/en/stable/security-considerations.html#reentrancy) and [OpenZeppelin guards](https://docs.openzeppelin.com/contracts/5.x/api/utils#ReentrancyGuard) explain both.
-
-A Foundry test with an attacker contract proves both sides. The attacker deposits 1 ETH, then re-enters while the vault still holds money:
+A test makes the point better than prose. This attacker deposits 1 ETH, withdraws, and keeps re-entering while the vault still has money:
 
 ```solidity {title="test/Reentrancy.t.sol"}
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
 import {Test} from "forge-std/Test.sol";
 import {VulnerableVault, SafeVault} from "../src/Vaults.sol";
 
@@ -146,22 +156,15 @@ contract ReentrancyTest is Test {
 }
 ```
 
-In the test, `forge test` printed:
+In the first test the attacker walks in with 1 ETH and out with 11. In the second, the inner call reverts because of `nonReentrant`, the outer `call` fails, and the vault keeps its 10 ETH. The last one is a fuzz test; Foundry tries 256 values for `amount`.
 
-```text
-Ran 2 test suites in 1.29s (2.56s CPU time): 6 tests passed, 0 failed, 0 skipped
-```
+ETH transfers aren't the only entry point. ERC-777 hooks, `onERC721Received` triggered by `safeTransferFrom`, and read-only reentrancy (another contract reading your view functions while your state is half updated) belong to the same family.
 
-The first test drains the vulnerable vault. The second reverts and leaves its 10 ETH inside. The fuzz test also passes on 256 random deposit and withdraw amounts.
+## Access control
 
-ETH transfers are not the only entry point. ERC-777 hooks, `onERC721Received` triggered by `safeTransferFrom`, and read-only reentrancy (another contract reading your view functions while your state is half updated) belong to the same family.
+`onlyOwner` is fine for small contracts, but it means one stolen key loses the whole protocol. I prefer separate roles, with the critical ones held by a Safe multisig:
 
-
-## Access control: give each action its own role
-
-`onlyOwner` is fine for a toy contract, but one stolen key then owns everything. Split permissions instead. Give minting to a hot wallet, pausing to a fast responder, and admin to a multisig such as Safe.
-
-```solidity {title="src/Checklist.sol"}
+```solidity
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
@@ -184,27 +187,77 @@ contract GameToken is ERC20, AccessControl, Pausable {
         _pause();
     }
 
+    function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _unpause();
+    }
+
+    // OpenZeppelin 5: transfers, mints and burns all go through _update
     function _update(address from, address to, uint256 value) internal override whenNotPaused {
         super._update(from, to, value);
     }
 }
 ```
 
-Two OpenZeppelin 5 changes break old tutorials: `Pausable` moved from `security/` to `utils/`, and ERC-20 balances change through `_update`, not `_beforeTokenTransfer`. The role and pause test passed in the same run.
+Two things tripped me up moving to OpenZeppelin 5. `Pausable` moved from `security/` to `utils/`. And ERC20's `_beforeTokenTransfer` hook is gone, replaced by `_update`, which every balance change passes through. Code copied from an older tutorial often won't compile because of this.
 
-## Arithmetic, randomness, signatures and proxies
+Give the pause role to an address that can react quickly and the unpause role to the slower, safer admin multisig. Putting admin actions behind a `TimelockController` gives users time to exit before a bad upgrade lands.
 
-Solidity 0.8 reverts on overflow and underflow. Use `unchecked` only where overflow is impossible, and use `SafeCast` when narrowing types. `block.timestamp` and `blockhash` are not safe randomness; use Chainlink VRF or commit-reveal for payouts.
+## Arithmetic after 0.8
 
-Contracts that accept off-chain signatures need a nonce, chain ID and contract address inside the signed payload. EIP-712 and OpenZeppelin's `EIP712` and `Nonces` helpers cover the standard parts. For upgrades, use UUPS or Transparent proxies, call `_disableInitializers()` in the implementation constructor, and validate storage layout before every upgrade. The Ronin bridge hack still reminds us that sound signature code fails when 5 of 9 keys are stolen.
+Before Solidity 0.8.0, `uint8(255) + 1` silently became `0` unless you used `SafeMath`. Since 0.8, overflow and underflow checks are built in and that operation reverts. You can opt out with `unchecked`:
 
-## Outside prices: assume the pool can move
+```solidity
+unchecked {
+    uint256 i = 0;
+    i--; // does not revert, wraps to 2**256 - 1
+}
+```
 
-Never value collateral from a pool's spot reserves. A flash loan can move that price inside one transaction before your contract reads it. Use Chainlink feeds with an `updatedAt` staleness check, a Uniswap v3 TWAP, and more than one source when the amount matters. The [flash loan post](/en/posts/flash-loan-arbitrage-bot-python/) shows the attack side; [Chainlink data feeds](https://docs.chain.link/data-feeds) list the feed interface.
+Only use `unchecked` where you can prove overflow is impossible. The `unchecked { ++i; }` loop-counter trick you still see recommended is no longer needed: since Solidity 0.8.22 the compiler already skips the check for simple `for` loops.
 
-## Gas: measure, then remove storage work
+What still bites: dividing before multiplying (precision loss), mixing tokens with different decimals (USDC has 6, most ERC-20s have 18) in one formula, and narrowing casts. An explicit `uint128(x)` doesn't revert on overflow; it truncates. OpenZeppelin's `SafeCast` exists for this.
 
-Every EVM opcode costs gas. The user pays gas used multiplied by gas price, so your code controls only the first part. [evm.codes](https://www.evm.codes/) lists opcode costs. The ones that matter most here:
+## Randomness
+
+Numbers derived from `block.timestamp`, `blockhash` or `block.prevrandao` are not safe randomness. Block producers can influence them to some degree, and a contract in the same block can compute the outcome first and only play when it wins.
+
+```solidity
+// Don't: an attacker in the same block can compute this value
+uint256 random = uint256(keccak256(abi.encodePacked(block.timestamp, msg.sender)));
+```
+
+For anything that pays out, use verifiable randomness such as Chainlink VRF, or a commit-reveal scheme.
+
+## Proxies, delegatecall and storage collisions
+
+Upgradeable contracts rely on `delegatecall`: the proxy runs the logic contract's code against its own storage. If the two contracts disagree on variable order, the logic contract writes to the wrong slot and can overwrite, say, the proxy's admin.
+
+Current practice:
+
+- Don't hand-roll proxies. Use OpenZeppelin's UUPS or Transparent proxies, which keep the implementation and admin addresses in fixed ERC-1967 slots.
+- OpenZeppelin 5's upgradeable contracts keep their state in ERC-7201 namespaced storage structs, which avoids most collisions when the inheritance order changes.
+- Call `_disableInitializers()` in the logic contract's constructor. Otherwise anyone can initialize the implementation directly and become its owner.
+- Validate storage layout before each upgrade with `@openzeppelin/upgrades-core` or the Foundry plugin.
+
+## Oracle manipulation and flash loans
+
+One of the most expensive DeFi bugs is reading a price from a DEX pool's spot reserves. An attacker can flash-borrow millions in the same transaction, skew the pool, and let your contract value collateral at the fake price.
+
+Use off-chain price feeds such as Chainlink (and check `updatedAt` for staleness), time-weighted averages such as a Uniswap v3 TWAP, and never rely on a single source. I cover the arbitrage side of flash loans in the [flash loan arbitrage bot post](/en/posts/flash-loan-arbitrage-bot-python/).
+
+## Signatures and replay
+
+Any contract that accepts off-chain signatures (permits, meta-transactions, bridge messages) has to stop the same signature from being used twice. The signed payload needs a nonce, the chain ID and the contract address. EIP-712 plus OpenZeppelin's `EIP712` and `Nonces` helpers make this standard. In the Ronin bridge hack, attackers held 5 of the 9 validator keys, which shows that correct signature checks don't help when key management is weak.
+
+## Gas optimization: measure first
+
+Every EVM opcode has a gas cost. The user pays gas used times gas price, and your code only controls the first part.
+
+The EVM runs a transaction opcode by opcode and checks the gas before each one. The card shows how the transaction ends when gas runs out or a REVERT comes.
+
+![Out of gas rolls back state and spends all gas; REVERT rolls back and refunds unused gas; success keeps state and refunds the rest](img/out-of-gas-vs-revert.webp "Out of gas burns everything; REVERT refunds what is left.")
+
+[evm.codes](https://www.evm.codes/) is the reference I keep open for opcode costs. The ones that matter most in this post:
 
 | Opcode | What it does | Gas |
 |---|---|---|
@@ -213,12 +266,38 @@ Every EVM opcode costs gas. The user pays gas used multiplied by gas price, so y
 | `MLOAD`, `MSTORE` | Memory read and write | 3, plus memory expansion |
 | `KECCAK256` | Hash | 30 + 6 per 32-byte word |
 | `SLOAD` | Storage read | 2,100 cold, 100 warm |
-| `SSTORE` | Storage write | 20,000 zero to non-zero, 2,900 non-zero to another value, +2,100 if cold |
+| `SSTORE` | Storage write | 20,000 zero to non-zero, 2,900 non-zero to another value, +2,100 if the slot is cold |
 | `LOG1` | Event with one topic | 750 + 8 per data byte |
 
-Arithmetic is cheap, memory is cheap until it grows, and storage is by far the most expensive part. Measure before optimizing: `forge test --gas-report` gives per-function numbers, `forge snapshot` records per-test gas, and `forge snapshot --diff` shows what a change saved. The test gas report showed `SafeVault.withdraw` at 39,047 gas on average and `Fees.FEE_BPS()` at 325 gas.
+Roughly: arithmetic costs a few gas, memory is cheap until it grows, and storage is by far the most expensive. Since EIP-2929, the first read of a storage slot in a transaction (cold `SLOAD`) costs 2,100 gas and later reads cost 100. Writing a non-zero value into a zero slot costs around 20,000.
 
-![Out of gas rolls back state and spends all gas; REVERT rolls back and refunds unused gas; success keeps state and refunds the rest](img/out-of-gas-vs-revert.webp "Out of gas burns everything; REVERT refunds what is left.")
+Measure before you optimize. `forge test --gas-report` gives per-function numbers, `forge snapshot` records per-test gas, and `forge snapshot --diff` shows what a change actually saved.
+
+### Storage packing
+
+Each storage slot holds 32 bytes. Small types declared next to each other get packed into one slot:
+
+```solidity
+// Bad: 3 slots
+struct Bad {
+    uint128 a;
+    uint256 b;
+    uint128 c;
+}
+
+// Good: 2 slots (a and c share one)
+struct Good {
+    uint128 a;
+    uint128 c;
+    uint256 b;
+}
+```
+
+Packing only pays off when the packed values are read and written together. In memory and on the stack everything takes 32 bytes, and small types can even cost a little more because of masking.
+
+### constant and immutable
+
+Values that never change after deployment don't belong in storage:
 
 ```solidity
 contract Fees {
@@ -231,34 +310,57 @@ contract Fees {
 }
 ```
 
-Pack small struct fields only when they are read together. Take unchanged arrays and structs as `calldata`. Replace long `require` strings with custom errors; [since Solidity 0.8.27](https://docs.soliditylang.org/en/stable/control-structures.html#revert-statement), `require(cond, CustomError())` also works. Since 0.8.22 the compiler already skips overflow checks on simple loop counters. Cache storage reads in a local variable and write once:
+Both are read from bytecode, which is far cheaper than an `SLOAD`.
+
+### calldata, custom errors and short-circuiting
+
+- Take array and struct parameters you don't modify as `calldata` instead of `memory`. That skips the copy.
+- Replace `require(cond, "long message")` with `error InsufficientBalance(uint256 have, uint256 want)` and `revert`. Bytecode shrinks and the error can carry parameters. Since 0.8.27, `require(cond, CustomError())` works in both compiler pipelines.
+- `&&` and `||` short-circuit, so put the cheap check that fails most often first.
+
+### Loops and caching storage
+
+Accumulate in a local variable and write storage once at the end:
 
 ```solidity
-function grant(address[] calldata users, uint256[] calldata amounts) external {
-    uint256 len = users.length;
-    if (len != amounts.length) revert LengthMismatch();
+contract Airdrop {
+    mapping(address => uint256) public credits;
+    uint256 public totalCredits;
 
-    uint256 sum;
-    for (uint256 i; i < len; ++i) {
-        credits[users[i]] += amounts[i];
-        sum += amounts[i];
+    error LengthMismatch();
+
+    function grant(address[] calldata users, uint256[] calldata amounts) external {
+        uint256 len = users.length;
+        if (len != amounts.length) revert LengthMismatch();
+
+        uint256 sum;                         // local instead of storage
+        for (uint256 i; i < len; ++i) {      // 0.8.22+: increment is already unchecked
+            credits[users[i]] += amounts[i];
+            sum += amounts[i];
+        }
+        totalCredits += sum;                 // a single SSTORE
     }
-    totalCredits += sum;
 }
 ```
 
-In the test, `grant` wrote two credits and returned `totalCredits = 12`; the gas report showed 91,900 gas for that call. Never loop over an array that can grow without limit; a Merkle claim or pull withdrawal scales better. See the [Foundry gas tracking docs](https://book.getfoundry.sh/forge/gas-tracking) for more.
+Looping over an array that can grow without limit is also a security problem: once it's large enough, the function hits the block gas limit and can never be called again. For large distributions, a pull model where each user claims their share, for example a Merkle-based claim, is safer.
 
 ### Leave assembly for last
 
-Inline assembly (Yul) skips checks the compiler would add, and nothing puts them back. The `extcodesize` "is this a contract?" check is the classic case: during a constructor it returns zero, so the check can be bypassed. That is why OpenZeppelin removed `Address.isContract` in version 5. Only reach for assembly on a measured hot path, with tests already in place.
+Inline assembly (Yul) skips the checks the compiler would add, and nothing replaces them. The `extcodesize` "is this a contract?" check is a good example: during a constructor `extcodesize` returns zero, so the check can be bypassed. That's why OpenZeppelin removed `Address.isContract` in version 5. I only reach for assembly on a measured hot path, with tests already in place.
 
-## Checklist before mainnet
+## Pre-deployment checklist
 
-1. Run Foundry unit, fuzz and invariant tests for core properties, such as "sum of balances equals the vault balance".
-2. Run [Slither](https://github.com/crytic/slither) and fix or document every high and medium finding.
-3. Test on a mainnet fork for contracts that call Uniswap, Aave or another live protocol.
-4. Deploy to Sepolia or Hoodi. Goerli is gone. Keep a multisig with `pause` power and a written incident plan.
-5. Get an independent audit before holding user funds. An audit lowers risk, it does not prove safety.
+Before deploying my own contracts I go through this:
 
-Next, see these patterns in an [ERC721A allowlist contract](/en/posts/nft-minting-ethereum-guide/) and call them from Python with [web3.py](/en/posts/web3py-ethereum-interaction/). For a test setup, read the [Hardhat and ethers guide](/en/posts/smart-contract-testing-hardhat-ethers/). Official references: [Solidity docs](https://docs.soliditylang.org/en/stable/), [OpenZeppelin Contracts 5](https://docs.openzeppelin.com/contracts/5.x/), [Foundry book](https://book.getfoundry.sh/).
+1. Unit tests, fuzz tests and invariant tests for key properties (for example "sum of balances equals the vault balance") in Foundry.
+2. Static analysis with [Slither](https://github.com/crytic/slither). High and medium findings either get fixed or get a written reason why they're false positives. It's easy to add to CI.
+3. Integration tests on a mainnet fork (`forge test --fork-url`), which you need for any code that talks to real Uniswap or Aave contracts.
+4. At least a few days of real use on Sepolia. Goerli is gone; Ethereum's current testnets are Sepolia and Hoodi.
+5. An independent audit for anything that holds user funds. An audit doesn't prove there are no bugs, it only lowers the odds.
+
+Deployment isn't the end. I wouldn't run a protocol of any size without alerting on suspicious transactions, a multisig that can `pause`, and an incident plan written in advance: who decides, and where users hear about it.
+
+## Where to go next
+
+You can see these patterns applied to an NFT contract in the [ERC721A and Merkle allowlist post](/en/posts/nft-minting-ethereum-guide/). For the risks of a contract that routes user funds, read the [DEX aggregator post](/en/posts/dex-aggregator-web3-routing/). If you work from Python, the [web3.py v7 guide](/en/posts/web3py-ethereum-interaction/) shows how to call and test these contracts from scripts.

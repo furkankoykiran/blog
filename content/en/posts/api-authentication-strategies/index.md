@@ -2,7 +2,6 @@
 title: "API Authentication Strategies: JWT, OAuth 2.1, Passkeys"
 description: "API authentication strategies by caller: storing API keys safely, JWT pitfalls, OAuth 2.1 with PKCE, passkeys, mTLS between services, and FastAPI dependencies."
 date: 2025-06-18T10:00:00+03:00
-lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-authentication-strategies"
 postType: guide
 tags: ["api", "security", "python", "fastapi"]
@@ -11,23 +10,27 @@ coverAlt: "Users, apps and services reaching an API through different authentica
 draft: false
 ---
 
-Choose API authentication by who is calling. Use server-side sessions and passkeys for your own web app, OAuth 2.1 with PKCE for mobile and third-party apps, hashed API keys for scripts, and mTLS or client credentials between your services. The table below is the short version. Tested locally on 2026-12-30 with Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 and OpenSSL 3.0.13. The API key, JWT, FastAPI, certificate and passkey-option checks below come from that run.
+Most articles on API authentication push one method: "use JWTs" or "never use JWTs". I think the right answer depends on who is calling the API. This post sorts API authentication strategies by caller: API keys, JWTs and their pitfalls, OAuth 2.1, passkeys and mTLS between services. At the end I show how I wire them into FastAPI.
 
-## Match the method to the caller
+First, two terms. Authentication answers "who is this?", authorization answers "may they do this?". A large share of real-world API vulnerabilities come from skipping the second one: the user is authenticated correctly, but nobody checks whether the record they asked for is theirs.
+
+## Who is calling, and what to use
 
 | Caller | What I use |
 |---|---|
-| Your own web app in a browser | Server-side session in an `HttpOnly` cookie; passkeys at login |
-| Mobile app or SPA with an external identity provider | OAuth 2.1 Authorization Code with PKCE, plus OIDC |
+| Your own web app in a browser | Server-side session + `HttpOnly` cookie; passkeys at login |
+| Mobile app or SPA with an external identity provider | OAuth 2.1 Authorization Code + PKCE, OIDC |
 | Third-party app acting for a user | OAuth 2.1 with scopes |
-| Developer script calling the API | API key |
+| Developer calling the API from scripts | API key |
 | Your own services calling each other | OAuth client credentials or mTLS |
 
-Authentication asks "who is this?" Authorization asks "may this record be touched?" A user can be authenticated and still read someone else's data if you forget the second check.
+## API keys: never store them in plain text
 
-## API keys: hash them and show them once
+I still see API keys stored as plain text in the database. If that database dump leaks, every customer's key leaks with it. I treat keys like passwords:
 
-Treat an API key like a password: generate it from a strong random source, show it once, and store only a hash. A recognizable prefix lets secret scanners such as [GitHub secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning) catch a leaked key.
+1. Generate them from a strong random source with a recognizable prefix.
+2. Show them to the user once.
+3. Store only a hash.
 
 ```python
 import hashlib
@@ -43,33 +46,32 @@ def new_api_key() -> tuple[str, str]:
 
 def hash_api_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
-
-
-key, stored = new_api_key()
-print(key.startswith(PREFIX), len(key), len(stored), hash_api_key(key) == stored)
 ```
 
-The local run printed:
+Argon2 often gets recommended here. That's right for passwords and unnecessary for API keys. Argon2 and bcrypt exist to slow down brute force against short, guessable passwords. A random 256-bit key can't be brute-forced anyway, and you verify the key on every request, so a deliberately slow hash adds tens of milliseconds to each one. SHA-256 is the right tool, and it lets you look the key up through an index on the hash. If you want an extra layer, HMAC the key with a server-side secret, so someone holding only the database can't test guesses against the hashes.
 
-```text
-True 51 64 True
-```
+The prefix has a job too. Secret scanners such as GitHub's can recognize the pattern when a key lands in a repository by mistake. Scopes (read-only, for example), expiry dates and a UI where users rotate and revoke their own keys round it out.
 
-Argon2 suits short, guessable passwords. A random 256-bit key cannot be brute-forced; a slow hash only adds milliseconds per request. SHA-256 is fast and indexable. For another layer, HMAC the key with a server-side secret. Add scopes, expiry dates and a rotation UI.
+## JWT pitfalls and strict validation
 
-## JWTs: pin the algorithm and required claims
+Most JWT horror stories are really about missing validation. The pitfalls I watch for:
 
-Most JWT failures come from loose validation: accepting `alg: none`, allowing HS256 and RS256 with one key, skipping `aud` and `iss`, or issuing day-long tokens. Pin `algorithms=["RS256"]`, require `exp`, `iat`, `sub`, `aud` and `iss`, and keep access tokens short.
+- `alg: none`: the attacker sets the header algorithm to `none` and strips the signature. Libraries that trusted the token's own header used to accept it.
+- Algorithm confusion: the server expects RS256, the attacker signs with HS256 using the server's public key as the HMAC secret. Allow both algorithms for the same key and you're exposed.
+- No `aud` or `iss` check: a valid token issued for another service works against yours.
+- Long-lived access tokens: they can't be revoked, so a stolen one keeps working for days.
+- Sensitive data in the payload: JWTs are signed, not encrypted by default. Anyone can base64-decode the payload.
+
+My recipe against all of them: pin the algorithm, require `aud`, `iss` and `exp`, and keep access tokens at 5 to 15 minutes. Verifying a token signed by an identity provider with PyJWT looks like this:
 
 ```python
-import os
 import jwt
 from jwt import PyJWKClient
 
-ISSUER = os.environ.get("ISSUER", "https://auth.example.com/")
+ISSUER = "https://auth.example.com/"
 AUDIENCE = "https://api.example.com"
-JWKS_URL = os.environ.get("JWKS_URL", "https://auth.example.com/.well-known/jwks.json")
-jwks_client = PyJWKClient(JWKS_URL)
+# The real URL is the jwks_uri from ISSUER + ".well-known/openid-configuration"
+jwks_client = PyJWKClient("https://auth.example.com/.well-known/jwks.json")
 
 
 def verify_access_token(token: str) -> dict:
@@ -85,13 +87,11 @@ def verify_access_token(token: str) -> dict:
     )
 ```
 
-In the test, `ISSUER` and `JWKS_URL` pointed at a temporary localhost JWKS server; a valid token printed:
+Many older tutorials use `python-jose`. That library went largely unmaintained for a long stretch, and the FastAPI docs switched to PyJWT, so I use PyJWT too.
 
-```text
-jwt ok: user-1 https://api.example.com products:read
-```
+Where the browser keeps the token matters too. A token in `localStorage` is readable by any XSS bug on the page. For your own web app, a session ID in an `HttpOnly` cookie is usually both safer and simpler.
 
-A token with the wrong audience raised `InvalidAudienceError`; an HS256 token signed with a secret was rejected with `PyJWKClientError`. Keep tokens out of `localStorage`; an `HttpOnly` cookie session is usually safer and simpler for your own web app. Use the [PyJWT docs](https://pyjwt.readthedocs.io/) and [FastAPI JWT tutorial](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/); [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) lists best practices.
+PASETO is sometimes pitched as "the new standard" replacing JWT, which overstates things. Its design is genuinely safer: it doesn't let developers pick algorithms, `v4.public` signs with Ed25519 and `v4.local` encrypts the payload. But the ecosystem is small, and almost no identity provider issues PASETO tokens. A strictly validated JWT, as above, is enough for most projects.
 
 ## Sessions or tokens?
 
@@ -101,19 +101,30 @@ A token with the wrong audience raised `InvalidAudienceError`; an HS256 token si
 | Per request | One Redis read | Signature check only |
 | Best fit | Your own web app | Multiple services, mobile, external identity provider |
 
-"JWTs can't be revoked" is too blunt. Keep access tokens short and store refresh tokens server-side, and "log out everywhere" means deleting the refresh tokens. The worst case is a stolen access token working for a few more minutes. If that is unacceptable, use a session.
+"JWTs can't be revoked" is a common claim, and it's too blunt. Keep access tokens short and store refresh tokens server-side, and "log out everywhere" means deleting the refresh tokens. The worst case is a stolen access token working for a few more minutes. If that's unacceptable, what you need is a session.
 
-## OAuth 2.1 and OpenID Connect: use the standard flow
+## OAuth 2.1 and OpenID Connect
 
-OAuth handles authorization; OpenID Connect adds identity. OAuth 2.1 requires PKCE for every Authorization Code client, removes the implicit flow and password grant, matches redirect URIs exactly, and rotates refresh tokens for public clients. Read the [OAuth 2.1 draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) first.
+OAuth is an authorization protocol: "may this app access my photos on my behalf?" OpenID Connect adds identity on top: "who just signed in?"
 
-A server-side session in Redis revokes instantly: delete the record. A short-lived JWT with server-side refresh tokens works across services; a stolen access token lives for minutes. [DPoP (RFC 9449)](https://www.rfc-editor.org/rfc/rfc9449) or [mTLS-bound tokens (RFC 8705)](https://www.rfc-editor.org/rfc/rfc8705) bind a token to a key. Use Keycloak, Ory Hydra or a managed provider instead of writing an authorization server.
+The OAuth 2.1 draft (draft-ietf-oauth-v2-1) consolidates years of security lessons into one document, in line with the OAuth 2.0 Security Best Current Practice published as RFC 9700. What changes in practice:
 
-## Passkeys: store only the public key
+- PKCE is required for every client using the Authorization Code flow, not just mobile apps.
+- The implicit flow and the password grant (where users type their password into the client app) are gone.
+- Redirect URIs are matched exactly, no wildcards.
+- For public clients like browsers and mobile apps, refresh tokens are either rotated on every use or bound to the client.
 
-A passkey uses WebAuthn: the private key stays on the device, signatures are bound to the domain, and the server stores only a public key and sign count. That blocks password leaks, credential stuffing and many phishing pages.
+There are two standard ways to bind a token to its client: DPoP (RFC 9449) and certificate-bound tokens over mTLS (RFC 8705). With either, a stolen token is useless without the owner's private key.
+
+Don't write your own authorization server; it's like writing your own crypto library. Use Keycloak, Ory Hydra or a managed service like Auth0, and let your API just validate tokens as shown above.
+
+## Passkeys: passwordless and phishing-resistant
+
+The biggest change in user login over the last few years is passkeys. They're built on WebAuthn: the server stores only a public key, and the private key never leaves the device. Signatures are bound to the domain, so a fake login page can't use the user's passkey. That shuts down most password leaks, credential stuffing and phishing attacks at once.
 
 ![Passkey registration in four steps: challenge, navigator.credentials.create(), server checks, then only credential_id and public key are stored](img/passkey-flow.webp "The server keeps the public key; the private key never leaves the device")
+
+In Python I use the `webauthn` library (py_webauthn). The server side of registration is two functions:
 
 ```python
 from webauthn import generate_registration_options, options_to_json, verify_registration_response
@@ -138,6 +149,7 @@ def start_registration(user_id: bytes, email: str) -> tuple[str, bytes]:
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
     )
+    # keep the challenge in the user's session; send the JSON to the browser
     return options_to_json(options), options.challenge
 
 
@@ -151,17 +163,13 @@ def finish_registration(credential_json: str, expected_challenge: bytes):
     return verified.credential_id, verified.credential_public_key, verified.sign_count
 ```
 
-Registration options generated locally with `webauthn` 3.1.0 printed:
+Login has the same shape with `generate_authentication_options` and `verify_authentication_response`. Before making passkeys the only way in, plan account recovery: a second passkey or an email-verified fallback.
 
-```text
-passkey options: example.com 86 64
-```
+## Service to service: mTLS
 
-The challenge was 64 bytes, encoded as an 86-character string. Verification needs a real browser authenticator; follow the [py_webauthn examples](https://github.com/duo-labs/py_webauthn) and [WebAuthn specification](https://www.w3.org/TR/webauthn-3/). Plan recovery, like a second passkey or email fallback, before passkeys become the only login method.
+If internal services trust each other without checking identity, an attacker who gets in once can reach everything. With mTLS both sides present and verify certificates. It's more practical at the reverse proxy or in a service mesh (Istio, Linkerd) than in application code; a mesh issues and rotates certificates for you.
 
-## Service to service: mTLS certificates
-
-With mTLS both sides present and verify certificates. Prefer a reverse proxy or service mesh (Istio, Linkerd) that issues and rotates certificates. When you create certificates by hand, include a `subjectAltName` and the right extended key usage:
+If you set it up by hand, don't skip two things in the OpenSSL commands: a `subjectAltName` (modern clients don't fall back to the CN) and a marker for whether a certificate is for a server or a client:
 
 ```bash
 # Internal CA
@@ -175,7 +183,7 @@ printf "subjectAltName=DNS:api.internal\nextendedKeyUsage=serverAuth\n" > server
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out server.crt -days 90 -extfile server.ext
 
-# Client certificate
+# Client certificate (the calling service)
 openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
   -keyout client.key -out client.csr -subj "/CN=billing-service"
 printf "extendedKeyUsage=clientAuth\n" > client.ext
@@ -183,38 +191,35 @@ openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out client.crt -days 90 -extfile client.ext
 ```
 
-OpenSSL 3.0.13 verified both certificates and printed:
+```nginx
+server {
+    listen 443 ssl;
+    server_name api.internal;
 
-```text
-server.crt: OK
-client.crt: OK
-DNS:api.internal
-TLS Web Server Authentication
-TLS Web Client Authentication
+    ssl_certificate         /etc/nginx/certs/server.crt;
+    ssl_certificate_key     /etc/nginx/certs/server.key;
+    ssl_client_certificate  /etc/nginx/certs/ca.crt;
+    ssl_verify_client       on;
+    ssl_verify_depth        1;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header X-Client-DN $ssl_client_s_dn;
+    }
+}
 ```
 
-In nginx, set `ssl_client_certificate` to the CA, `ssl_verify_client on`, and pass `$ssl_client_s_dn` to the app; see the [nginx SSL module docs](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_verify_client). A client without a valid certificate is rejected during the TLS handshake.
+A client without a valid certificate is rejected during the TLS handshake: the TCP connection opens, and TLS refuses it. The `X-Client-DN` header tells the app which service is calling, and since `proxy_set_header` overwrites any header of the same name sent by the client, the app can trust it. Test with `curl --cert client.crt --key client.key --cacert ca.crt https://api.internal/`.
 
-## FastAPI: check auth in dependencies
+## Auth in FastAPI with dependencies
 
-Raising `HTTPException` in `@app.middleware("http")` returns 500, not 401, because FastAPI's exception handlers skip middleware. In the test:
+A common mistake is validating tokens in an `@app.middleware("http")` and raising `HTTPException` there. That doesn't work: an `HTTPException` raised inside middleware never reaches FastAPI's exception handlers, so the client gets a 500 instead of a 401. Returning 403 for an invalid token is also wrong; that should be 401. 403 is for a known identity without permission.
 
-```python
-@app.middleware("http")
-async def auth_mw(request, call_next):
-    if "authorization" not in request.headers:
-        raise HTTPException(401, "missing")
-    return await call_next(request)
-```
-
-```text
-middleware missing: 500
-```
-
-Dependencies show the permission check in the endpoint signature: missing or invalid tokens get 401, and a valid token without the scope gets 403.
+Written as dependencies, both problems go away and the permission check shows up in the endpoint signature:
 
 ```python
 from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -226,9 +231,7 @@ def current_claims(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> dict:
     unauthorized = HTTPException(
-        status.HTTP_401_UNAUTHORIZED,
-        "Invalid or missing token",
-        headers={"WWW-Authenticate": "Bearer"},
+        status.HTTP_401_UNAUTHORIZED, "Invalid or missing token", headers={"WWW-Authenticate": "Bearer"}
     )
     if creds is None:
         raise unauthorized
@@ -248,24 +251,14 @@ def require_scope(scope: str):
 
 
 @app.delete("/products/{product_id}", status_code=204)
-def delete_product(
-    product_id: int,
-    claims: Annotated[dict, Depends(require_scope("products:write"))],
-):
-    return None
+def delete_product(product_id: int, claims: Annotated[dict, Depends(require_scope("products:write"))]):
+    ...
 ```
 
-FastAPI's test client returned:
+The dependencies are plain `def` on purpose. `PyJWKClient` fetches and caches keys over synchronous HTTP; as a `def`, FastAPI runs it in the thread pool and the event loop stays free.
 
-```text
-no token: 401
-bad token: 401
-wrong scope: 403
-ok token: 204
-```
+Last, audit logging: write who did what to which resource and when as structured JSON, and ship it to a log system outside the application server. It's the first thing you'll want after an incident.
 
-Plain `def` dependencies let FastAPI run the blocking `PyJWKClient` fetch (sync HTTP plus cache) in its thread pool, so the event loop stays free. Log who changed which resource as structured JSON outside the app server.
+## What's next
 
-## What I pick for a new API
-
-For a new project I use sessions and passkeys in the web UI, scoped API keys for external developers, and mTLS or client credentials between services. Put the limiter from [API rate limiting in Python](/en/posts/python-rate-limiting-api-throttling/) on the login endpoint, and read [Redis session management](/en/posts/redis-caching-session-management/) for storing sessions. Official references: [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725), [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700), [OAuth 2.1 draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [passkeys.dev](https://passkeys.dev/).
+My default for a new project: sessions and passkeys for the web UI, scoped API keys for external developers, and mTLS or client credentials between services. Put the limiter from [API rate limiting in Python](/en/posts/python-rate-limiting-api-throttling/) on your login endpoint to slow brute force, and see [Redis caching and session management](/en/posts/redis-caching-session-management/) for storing sessions. For reference: [RFC 8725 (JWT best practices)](https://www.rfc-editor.org/rfc/rfc8725), [RFC 9700 (OAuth 2.0 security BCP)](https://www.rfc-editor.org/rfc/rfc9700) and [passkeys.dev](https://passkeys.dev/).
