@@ -1,6 +1,6 @@
 ---
-title: "Pick API Authentication Methods by Caller"
-description: "Pick API auth by caller: hashed API keys, strict JWT validation with PyJWT, OAuth 2.1 and passkeys, mTLS, and FastAPI dependency checks."
+title: "API Authentication Strategies: JWT, OAuth 2.1, Passkeys"
+description: "API authentication strategies by caller: storing API keys safely, JWT pitfalls, OAuth 2.1 with PKCE, passkeys, mTLS between services, and FastAPI dependencies."
 date: 2025-06-18T10:00:00+03:00
 lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-authentication-strategies"
@@ -11,7 +11,7 @@ coverAlt: "Users, apps and services reaching an API through different authentica
 draft: false
 ---
 
-Choose API authentication by who is calling. Use server-side sessions and passkeys for your own web app, OAuth 2.1 with PKCE for mobile and third-party apps, hashed API keys for scripts, and mTLS or client credentials between your services. The table below is the short version. I ran the API key, JWT, FastAPI, certificate and passkey-option checks locally on 2026-12-30 with Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 and OpenSSL 3.0.13.
+Choose API authentication by who is calling. Use server-side sessions and passkeys for your own web app, OAuth 2.1 with PKCE for mobile and third-party apps, hashed API keys for scripts, and mTLS or client credentials between your services. The table below is the short version. Tested locally on 2026-12-30 with Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 and OpenSSL 3.0.13. The API key, JWT, FastAPI, certificate and passkey-option checks below come from that run.
 
 ## Match the method to the caller
 
@@ -49,7 +49,7 @@ key, stored = new_api_key()
 print(key.startswith(PREFIX), len(key), len(stored), hash_api_key(key) == stored)
 ```
 
-My run printed:
+The local run printed:
 
 ```text
 True 51 64 True
@@ -85,15 +85,25 @@ def verify_access_token(token: str) -> dict:
     )
 ```
 
-I pointed `ISSUER` and `JWKS_URL` at a localhost JWKS server; a valid token printed:
+In the test, `ISSUER` and `JWKS_URL` pointed at a temporary localhost JWKS server; a valid token printed:
 
 ```text
 jwt ok: user-1 https://api.example.com products:read
 ```
 
-A token with the wrong audience raised `InvalidAudienceError`; an HS256 token signed with a secret was rejected with `PyJWKClientError`. Keep tokens out of `localStorage`; an `HttpOnly` cookie session is safer for your own web app. Use the [PyJWT docs](https://pyjwt.readthedocs.io/) and [FastAPI JWT tutorial](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/); [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) lists best practices.
+A token with the wrong audience raised `InvalidAudienceError`; an HS256 token signed with a secret was rejected with `PyJWKClientError`. Keep tokens out of `localStorage`; an `HttpOnly` cookie session is usually safer and simpler for your own web app. Use the [PyJWT docs](https://pyjwt.readthedocs.io/) and [FastAPI JWT tutorial](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/); [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) lists best practices.
 
-## OAuth 2.1 and sessions: use the standard flow
+## Sessions or tokens?
+
+| | Server-side session (Redis) | Short-lived JWT + refresh token |
+|---|---|---|
+| Revocation | Instant, delete the record | Access token valid until expiry; refresh token revocable |
+| Per request | One Redis read | Signature check only |
+| Best fit | Your own web app | Multiple services, mobile, external identity provider |
+
+"JWTs can't be revoked" is too blunt. Keep access tokens short and store refresh tokens server-side, and "log out everywhere" means deleting the refresh tokens. The worst case is a stolen access token working for a few more minutes. If that is unacceptable, use a session.
+
+## OAuth 2.1 and OpenID Connect: use the standard flow
 
 OAuth handles authorization; OpenID Connect adds identity. OAuth 2.1 requires PKCE for every Authorization Code client, removes the implicit flow and password grant, matches redirect URIs exactly, and rotates refresh tokens for public clients. Read the [OAuth 2.1 draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) first.
 
@@ -141,7 +151,7 @@ def finish_registration(credential_json: str, expected_challenge: bytes):
     return verified.credential_id, verified.credential_public_key, verified.sign_count
 ```
 
-I generated the registration options locally with `webauthn` 3.1.0 and got:
+Registration options generated locally with `webauthn` 3.1.0 printed:
 
 ```text
 passkey options: example.com 86 64
@@ -173,7 +183,7 @@ openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out client.crt -days 90 -extfile client.ext
 ```
 
-My OpenSSL 3.0.13 run verified both certificates and printed:
+OpenSSL 3.0.13 verified both certificates and printed:
 
 ```text
 server.crt: OK
@@ -187,7 +197,7 @@ In nginx, set `ssl_client_certificate` to the CA, `ssl_verify_client on`, and pa
 
 ## FastAPI: check auth in dependencies
 
-Raising `HTTPException` in `@app.middleware("http")` returns 500, not 401, because FastAPI's exception handlers skip middleware. I tested it:
+Raising `HTTPException` in `@app.middleware("http")` returns 500, not 401, because FastAPI's exception handlers skip middleware. In the test:
 
 ```python
 @app.middleware("http")
@@ -245,7 +255,7 @@ def delete_product(
     return None
 ```
 
-With FastAPI's test client I got:
+FastAPI's test client returned:
 
 ```text
 no token: 401
@@ -254,7 +264,7 @@ wrong scope: 403
 ok token: 204
 ```
 
-Plain `def` dependencies run the blocking `PyJWKClient` fetch in FastAPI's thread pool, keeping the event loop free. Log who changed which resource as structured JSON outside the app server.
+Plain `def` dependencies let FastAPI run the blocking `PyJWKClient` fetch (sync HTTP plus cache) in its thread pool, so the event loop stays free. Log who changed which resource as structured JSON outside the app server.
 
 ## What I pick for a new API
 

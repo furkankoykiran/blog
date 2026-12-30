@@ -1,6 +1,6 @@
 ---
 title: "Send Ethereum Transactions and Read Events with web3.py 8"
-description: "web3.py 8.0.0 on Python 3.12: connect a provider, send an EIP-1559 transaction, read an ERC-20 and fetch logs, run against local Anvil."
+description: "web3.py 8.0.0 on Python 3.12: connect a provider, send an EIP-1559 transaction, read an ERC-20 and fetch logs, tested on a local Anvil chain."
 date: 2024-05-30T12:00:00+03:00
 lastmod: 2026-12-30T06:25:00+03:00
 slug: "web3py-ethereum-interaction"
@@ -11,13 +11,13 @@ coverAlt: "Diagram of a Python program talking to an Ethereum node over JSON-RPC
 draft: false
 ---
 
-Use web3.py 8 to talk to Ethereum: create a provider, sign EIP-1559 transactions with your own key, call ERC-20 view functions and read Transfer logs in block chunks. I ran every snippet below on 2026-12-30 with web3.py 8.0.0 on Python 3.12.3 against a local Anvil 1.11.0 chain with chain ID 31337. For a public network, test on Sepolia first.
+Use web3.py 8 to talk to Ethereum: create a provider, sign EIP-1559 transactions with your own key, call ERC-20 view functions and read Transfer logs in block chunks. Every snippet below was run on 2026-12-30 with web3.py 8.0.0 on Python 3.12.3 against a local Anvil 1.11.0 chain with chain ID 31337. For a public network, test on Sepolia first.
 
 ```bash
 pip install "web3==8.0.0"
 ```
 
-web3.py 8.0.0 needs Python 3.10 or newer. Read the [web3.py documentation](https://web3py.readthedocs.io/en/stable/) and the [v8.0.0 release notes](https://github.com/ethereum/web3.py/releases/tag/v8.0.0) before upgrading an older bot.
+web3.py 8.0.0 needs Python 3.10 or newer. Keep the key in an environment variable, add `.env` to `.gitignore`, and never use a test key in a real wallet. Read the [web3.py documentation](https://web3py.readthedocs.io/en/stable/) and the [v8.0.0 release notes](https://github.com/ethereum/web3.py/releases/tag/v8.0.0) before upgrading an older bot.
 
 ## Pick a provider before you write code
 
@@ -40,7 +40,7 @@ account = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
 print("balance:", account, w3.from_wei(w3.eth.get_balance(account), "ether"))
 ```
 
-Against my local Anvil chain, with `RPC_URL=http://127.0.0.1:18545`:
+Against the local Anvil chain, with `RPC_URL=http://127.0.0.1:18545`:
 
 ```text
 connect: True 31337 0
@@ -87,13 +87,13 @@ receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=30)
 print("tx:", receipt["status"], receipt["blockNumber"], "gasUsed", receipt["gasUsed"])
 ```
 
-My local run printed:
+The local run printed:
 
 ```text
 tx: 1 1 gasUsed 21000
 ```
 
-`2 * baseFee + priority` is a common cap that survives a few full blocks. Ask `estimate_gas` instead of hardcoding 21000. Read the nonce with `"pending"` so your own queued transactions count; a bot sending transactions in parallel from one wallet must track nonces itself. In v8 the signed payload is still `signed.raw_transaction`. A receipt with `status` 0 was mined but reverted, and its gas is still spent. The Anvil key I used is a public test key; never send real funds to it.
+`2 * baseFee + priority` is a common cap that survives a few full blocks. Ask `estimate_gas` instead of hardcoding 21000. Read the nonce with `"pending"` so your own queued transactions count; a bot sending transactions in parallel from one wallet must track nonces itself. In v8 the signed payload is still `signed.raw_transaction`. A receipt with `status` 0 was mined but reverted, and its gas is still spent. The Anvil key in the test is a public test key; never send real funds to it.
 
 ## Read many balances with AsyncWeb3
 
@@ -120,7 +120,27 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-On a fresh chain, both addresses printed `10000` in my run. The speedup comes from overlapping network waits. Cap concurrency with an `asyncio.Semaphore` so you stay under your provider's requests-per-second limit. I cover the asyncio side in the [asyncio concurrency post](/en/posts/python-asyncio-concurrent-processing/).
+On a fresh chain, both addresses printed `10000` in the test run. The speedup comes from overlapping network waits. Cap concurrency with an `asyncio.Semaphore` so you stay under your provider's requests-per-second limit. I cover the asyncio side in the [asyncio concurrency post](/en/posts/python-asyncio-concurrent-processing/).
+
+## Listen for new blocks over WebSocket
+
+HTTP covers scripts that send and read. A live bot usually needs new blocks as they arrive, and `WebSocketProvider` pushes them. In v8 the provider is async only and built around `subscribe`:
+
+```python {title="new_heads.py"}
+import asyncio
+from web3 import AsyncWeb3, WebSocketProvider
+
+async def main() -> None:
+    async with AsyncWeb3(WebSocketProvider("wss://ethereum-rpc.publicnode.com")) as w3:
+        subscription_id = await w3.eth.subscribe("newHeads")
+        async for message in w3.socket.process_subscriptions():
+            header = message["result"]
+            print("new block:", header["number"])
+
+asyncio.run(main())
+```
+
+`async with` closes the connection when the block exits. Long-lived WebSocket connections drop; web3.py has a reconnect pattern, `async for w3 in AsyncWeb3(WebSocketProvider(url)):`, which opens a fresh connection every time. It does not backfill blocks missed while disconnected. In a live bot, store the last processed block and read the gap over HTTP after reconnecting.
 
 ## Read an ERC-20 contract
 
@@ -177,7 +197,7 @@ logs = list(get_logs_chunked(token.events.Transfer(), 0, latest))
 print("logs:", len(logs), [(log["args"]["from"][:6], log["args"]["to"][:6], log["args"]["value"]) for log in logs])
 ```
 
-My local run returned two events: the deploy mint and a 25 USDC transfer:
+The local run returned two events: the deploy mint and a 25 USDC transfer:
 
 ```text
 logs: 2 [('0x0000', '0xf39F', 1000000000000), ('0xf39F', '0x7099', 25000000)]
@@ -189,11 +209,41 @@ For millions of blocks, write logs to a database in a small indexer. I show that
 
 Some chains, such as Polygon PoS and BNB Smart Chain, put more than 32 bytes in a block's `extraData`. web3.py raises `ExtraDataLengthError` unless you inject `ExtraDataToPOAMiddleware` from `web3.middleware`; the old v6 `geth_poa_middleware` name is gone. Check the [middleware documentation](https://web3py.readthedocs.io/en/stable/middleware.html) before connecting to a PoA chain.
 
-For send errors, catch `ContractLogicError`, `Web3RPCError` and `TimeExhausted` from `web3.exceptions`. `TimeExhausted` means you stopped waiting, not that the transaction failed; it may still be mined. See the [exceptions documentation](https://github.com/ethereum/web3.py/blob/v8.0.0/web3/exceptions.py).
+To let the middleware sign for you, inject `SignAndSendRawMiddlewareBuilder.build(account)` at layer 0 and call `send_transaction`:
+
+```python
+from web3.middleware import SignAndSendRawMiddlewareBuilder
+
+w3.middleware_onion.inject(SignAndSendRawMiddlewareBuilder.build(account), layer=0)
+w3.eth.default_account = account.address
+tx_hash = w3.eth.send_transaction(
+    {
+        "from": account.address,
+        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": Web3.to_wei(0.001, "ether"),
+    }
+)
+```
+
+The explicit form above is easier to follow for a single transfer and for tracking nonces yourself. For send errors, catch `ContractLogicError`, `Web3RPCError` and `TimeExhausted` from `web3.exceptions`. `TimeExhausted` means you stopped waiting, not that the transaction failed; it may still be mined. See the [exceptions documentation](https://github.com/ethereum/web3.py/blob/v8.0.0/web3/exceptions.py).
+
+```python
+from web3.exceptions import ContractLogicError, TimeExhausted, Web3RPCError
+
+try:
+    tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
+    receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
+except ContractLogicError as e:
+    print("contract reverted:", e)
+except Web3RPCError as e:
+    print("RPC error:", e)
+except TimeExhausted:
+    print("not mined within 3 minutes")
+```
 
 ## A local chain for practice
 
-I used Anvil 1.11.0 for these runs. It starts a funded local chain with no real funds at risk:
+These runs used Anvil 1.11.0. It starts a funded local chain with no real funds at risk:
 
 ```bash
 anvil --port 18545 --chain-id 31337

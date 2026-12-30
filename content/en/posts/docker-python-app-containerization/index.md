@@ -1,6 +1,6 @@
 ---
 title: "Dockerizing a Python App with uv and Multi-Stage Builds"
-description: "A production Dockerfile for Python: uv installs from a lockfile, the app runs as non-root, CMD is exec-form, Compose runs the stack. Measured numbers."
+description: "How I dockerize Python apps: a multi-stage Dockerfile with uv, a non-root user, a healthcheck without curl, Docker Compose for local dev and SHA image tags."
 date: 2024-10-14T09:30:00+03:00
 lastmod: 2026-12-30T05:40:00+03:00
 slug: "docker-python-app-containerization"
@@ -11,7 +11,7 @@ coverAlt: "Diagram of a Docker image for a Python app split into builder and run
 draft: false
 ---
 
-A production Dockerfile for a Python app has four jobs: install from a committed lockfile, keep build tools out of the final image, run the app as a non-root user, and shut down cleanly on SIGTERM. The layout I use for my FastAPI services and bots, re-run on 2026-12-30. Versions: Docker 29.10.2 with Compose v5.8.1, uv 0.14.0, `python:3.14-slim` (Python 3.14.11), FastAPI 0.170.4, uvicorn 0.58.0. The image I built weighs 206 MB.
+A production Dockerfile for a Python app has four jobs: install from a committed lockfile, keep build tools out of the final image, run the app as a non-root user, and shut down cleanly on SIGTERM. This is the layout I use for my FastAPI services and bots, tested on 2026-12-30. Versions: Docker 29.10.2 with Compose v5.8.1, uv 0.14.0, `python:3.14-slim` (Python 3.14.11), FastAPI 0.170.4, uvicorn 0.58.0. The built image weighs 206 MB.
 
 ## Commit the lockfile
 
@@ -35,7 +35,7 @@ requires-python = ">=3.12"
 dependencies = ["fastapi>=0.170", "uvicorn>=0.58"]
 ```
 
-`uv lock` resolves everything once. The image installs from `uv.lock`, so your laptop and the container run the same versions. My lock pinned `fastapi==0.170.4` and `uvicorn==0.58.0`. The app only needs a health endpoint:
+`uv lock` resolves everything once. The image installs from `uv.lock`, so your laptop and the container run the same versions. The test lockfile pinned `fastapi==0.170.4` and `uvicorn==0.58.0`. The app only needs a health endpoint:
 
 ```python {title="app/main.py"}
 from fastapi import FastAPI
@@ -50,7 +50,7 @@ async def health() -> dict[str, str]:
 
 ## .dockerignore decides what the build sees
 
-The build context is everything `docker build` sends to BuildKit. Without a `.dockerignore` that includes `.git`, your local `.venv` and, worst of all, `.env`. With `COPY . .` those files end up inside the image.
+The build context is everything `docker build` sends to BuildKit. Without a `.dockerignore` that excludes `.git` and your local `.venv`, the build context also picks up `.env`, which is the worst leak of all. With `COPY . .`, those files end up inside the image.
 
 ```text
 .git
@@ -65,9 +65,9 @@ Dockerfile
 compose.yaml
 ```
 
-The local `.venv` holds packages built for your OS and is useless in a Linux image. My context folder really contained a `.env` with a database password. After the build, `docker exec api sh -c "ls /app"` printed one line: `app`. Nothing leaked.
+The local `.venv` holds packages built for your OS and is useless in a Linux image. The test folder contained a real `.env` with a database password. After the build, `docker exec api sh -c "ls /app"` printed one line: `app`. Nothing leaked.
 
-## slim beats full, and beats Alpine
+## Use slim, not full or Alpine
 
 `docker image inspect -f "{{.RepoTags}} {{.Size}}"` on the same machine:
 
@@ -134,11 +134,11 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ![The Caching section of the uv docs: uv sync under RUN --mount=type=cache,target=/root/.cache/uv, and why UV_LINK_MODE=copy is set](img/uv-docs-cache-mount.webp "The cache mount in the uv Docker guide. Source: Astral, uv documentation")
 
-If a dependency builds from source, add `build-essential` to the builder stage only. Popular packages ship wheels now, so I rarely need it.
+If a dependency builds from source, add `build-essential` and the matching `-dev` packages to the builder stage only. The runtime stage needs just the shared library, such as `libpq5`. Popular packages ship wheels now, so I rarely need it.
 
 ## --locked catches the stale lockfile
 
-I added `httpx` to `pyproject.toml`, forgot `uv lock`, and ran the build command from the Dockerfile:
+After adding `httpx` to `pyproject.toml` without running `uv lock`, the build command from the Dockerfile printed:
 
 ```text
 error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.
@@ -151,7 +151,7 @@ Exit code 1. You learn about the missed `uv lock` in CI, not in production.
 
 ## Change one line, rebuild in seconds
 
-Docker reuses a cached layer when its inputs are unchanged. The dependency layer sees only `uv.lock` and `pyproject.toml`, so a one-line change rebuilds just the last `COPY`. I appended a blank line and rebuilt:
+Docker reuses a cached layer when its inputs are unchanged. The dependency layer sees only `uv.lock` and `pyproject.toml`, so a one-line change rebuilds just the last `COPY`. In the test, a blank line was appended to `main.py` and the image was rebuilt:
 
 ```text
 #10 [builder 4/4] RUN --mount=type=cache ... uv sync --locked ...
@@ -167,9 +167,9 @@ Put `COPY . .` at the top and every file change busts the dependency install.
 
 ## Non-root, and signals that arrive
 
-Containers run as root unless you say otherwise. If your app gets popped, the attacker is root inside the container. A system user plus `USER app` is the cheapest mitigation. In the running container `whoami` printed `app`, and `/proc/1/cmdline` showed uvicorn as PID 1.
+Containers run as root unless you say otherwise. If your app gets popped, the attacker is root inside the container. A system user plus `USER app` is the cheapest mitigation. In the running container `whoami` printed `app`, `python -V` printed `Python 3.14.11`, and `/proc/1/cmdline` showed uvicorn as PID 1.
 
-`CMD` in exec form is what puts uvicorn at PID 1. Shell form puts a shell there, and the shell may swallow the SIGTERM from `docker stop`. I measured both:
+`CMD` in exec form is what puts uvicorn at PID 1. Shell form puts a shell there, and the shell may swallow the SIGTERM from `docker stop`. Both forms were measured:
 
 ```text
 docker stop api      # exec-form CMD   -> exited in about 2 s, exit code 0
@@ -232,9 +232,9 @@ volumes:
   pgdata:
 ```
 
-The trap is `start_period`; I found it by being burned. On a fresh volume Postgres runs its init scripts on a temporary server, and `pg_isready -d app` fails through that whole phase: the `app` database does not exist yet. Init took 80 seconds on my machine, the check failed 10 times in a row, and compose refused the API: `condition "service_healthy" of service "db" not met`. Failures inside `start_period` do not count toward `retries`. Without that line my first `up` never came up.
+The trap is `start_period`. On a fresh volume Postgres runs its init scripts on a temporary server, and `pg_isready -d app` fails through that whole phase: the `app` database does not exist yet. In the test, init took 80 seconds, the check failed 10 times in a row, and compose refused the API: `condition "service_healthy" of service "db" not met`. Failures inside `start_period` do not count toward `retries`. Without that line, the first `up` never came up.
 
-`depends_on` + `condition: service_healthy` did its job: db at 02:04:28, api waiting, api at 02:05:54. `POSTGRES_PASSWORD` lives in a `.env` beside the Compose file, and `.dockerignore` keeps it out of the image. `docker compose watch` syncs edits under `app/` into the running container: the marker comment I added to `main.py` showed up inside seconds later. `uv.lock` changes trigger a rebuild.
+`depends_on` + `condition: service_healthy` did its job: db at 02:04:28, api waiting, api at 02:05:54. `POSTGRES_PASSWORD` lives in a `.env` beside the Compose file, and `.dockerignore` keeps it out of the image. `docker compose watch` syncs edits under `app/` into the running container: a marker comment added to `main.py` showed up inside seconds later. `uv.lock` changes trigger a rebuild.
 
 ## In CI, tag by SHA
 
@@ -248,5 +248,7 @@ The trap is `start_period`; I found it by being burned. On a fresh volume Postgr
 - Is `CMD` in exec form, and did `docker stop` exit 0 in your tests?
 - Do logs go to stdout? `PYTHONUNBUFFERED=1` stops Python from buffering them.
 - Does the database health check have a `start_period`?
+- Does the container have memory and CPU limits (`deploy.resources.limits` in Compose, `resources.limits` in Kubernetes)?
+- Are images tagged by SHA?
 
 uv's [Docker integration guide](https://docs.astral.sh/uv/guides/integration/docker/) is the reference; [Kubernetes](/en/posts/kubernetes-container-orchestration/) is the natural next step.

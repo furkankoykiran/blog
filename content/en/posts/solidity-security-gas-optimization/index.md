@@ -1,6 +1,6 @@
 ---
-title: "Solidity Security and Gas Optimization Checklist"
-description: "A Solidity 0.8.39 security checklist: reentrancy, access control, proxies, oracles and gas costs, with Foundry 1.11 tests I ran."
+title: "Solidity Security and Gas Optimization: A Practical Guide"
+description: "Reentrancy, access control, proxy pitfalls, oracle manipulation and gas optimization in Solidity 0.8 with OpenZeppelin 5, plus Foundry tests and a checklist."
 date: 2024-03-15T12:00:00+03:00
 lastmod: 2026-12-30T06:10:00+03:00
 slug: "solidity-security-gas-optimization"
@@ -11,7 +11,7 @@ coverAlt: "EVM execution diagram illustrating Solidity smart contract security a
 draft: false
 ---
 
-Secure a contract before you optimize it. Put state updates before external calls, give roles to separate keys, treat outside prices and signatures as hostile, then measure gas instead of guessing. These are the checks I run before deploying a contract. I compiled and tested every example below on 2026-12-30 with Solidity 0.8.39, OpenZeppelin Contracts 5.6.1, Foundry 1.11.0 and forge-std 1.18.0.
+Secure a contract before you optimize it. Put state updates before external calls, give roles to separate keys, treat outside prices and signatures as hostile, then measure gas instead of guessing. These are the checks I run before deploying a contract. Every example below was compiled and tested on 2026-12-30 with Solidity 0.8.39, OpenZeppelin Contracts 5.6.1, Foundry 1.11.0 and forge-std 1.18.0.
 
 ## Reentrancy: update state before the call
 
@@ -128,16 +128,34 @@ contract ReentrancyTest is Test {
 
         assertEq(address(vault).balance, 10 ether);
     }
+
+    function testFuzz_DepositThenWithdraw(uint96 amount) public {
+        vm.assume(amount > 0);
+        SafeVault vault = new SafeVault();
+        address user = makeAddr("user");
+        vm.deal(user, amount);
+
+        vm.startPrank(user);
+        vault.deposit{value: amount}();
+        vault.withdraw();
+        vm.stopPrank();
+
+        assertEq(user.balance, amount);
+        assertEq(vault.balances(user), 0);
+    }
 }
 ```
 
-I ran `forge test` and got:
+In the test, `forge test` printed:
 
 ```text
 Ran 2 test suites in 1.29s (2.56s CPU time): 6 tests passed, 0 failed, 0 skipped
 ```
 
-The first test drains the vulnerable vault. The second reverts and leaves its 10 ETH inside. A fuzz test also passes 256 random deposit and withdraw amounts.
+The first test drains the vulnerable vault. The second reverts and leaves its 10 ETH inside. The fuzz test also passes on 256 random deposit and withdraw amounts.
+
+ETH transfers are not the only entry point. ERC-777 hooks, `onERC721Received` triggered by `safeTransferFrom`, and read-only reentrancy (another contract reading your view functions while your state is half updated) belong to the same family.
+
 
 ## Access control: give each action its own role
 
@@ -172,7 +190,7 @@ contract GameToken is ERC20, AccessControl, Pausable {
 }
 ```
 
-Two OpenZeppelin 5 changes break old tutorials: `Pausable` moved from `security/` to `utils/`, and ERC-20 balances change through `_update`, not `_beforeTokenTransfer`. My role and pause test passed in the same run.
+Two OpenZeppelin 5 changes break old tutorials: `Pausable` moved from `security/` to `utils/`, and ERC-20 balances change through `_update`, not `_beforeTokenTransfer`. The role and pause test passed in the same run.
 
 ## Arithmetic, randomness, signatures and proxies
 
@@ -186,7 +204,19 @@ Never value collateral from a pool's spot reserves. A flash loan can move that p
 
 ## Gas: measure, then remove storage work
 
-Every EVM opcode costs gas. The user pays gas used multiplied by gas price, so your code controls only the first part. [evm.codes](https://www.evm.codes/) lists opcode costs. Start with `forge test --gas-report`; my run showed `SafeVault.withdraw` at 39,047 gas on average and `Fees.FEE_BPS()` at 325 gas.
+Every EVM opcode costs gas. The user pays gas used multiplied by gas price, so your code controls only the first part. [evm.codes](https://www.evm.codes/) lists opcode costs. The ones that matter most here:
+
+| Opcode | What it does | Gas |
+|---|---|---|
+| `ADD`, `SUB` | Arithmetic | 3 |
+| `MUL`, `DIV` | Arithmetic | 5 |
+| `MLOAD`, `MSTORE` | Memory read and write | 3, plus memory expansion |
+| `KECCAK256` | Hash | 30 + 6 per 32-byte word |
+| `SLOAD` | Storage read | 2,100 cold, 100 warm |
+| `SSTORE` | Storage write | 20,000 zero to non-zero, 2,900 non-zero to another value, +2,100 if cold |
+| `LOG1` | Event with one topic | 750 + 8 per data byte |
+
+Arithmetic is cheap, memory is cheap until it grows, and storage is by far the most expensive part. Measure before optimizing: `forge test --gas-report` gives per-function numbers, `forge snapshot` records per-test gas, and `forge snapshot --diff` shows what a change saved. The test gas report showed `SafeVault.withdraw` at 39,047 gas on average and `Fees.FEE_BPS()` at 325 gas.
 
 ![Out of gas rolls back state and spends all gas; REVERT rolls back and refunds unused gas; success keeps state and refunds the rest](img/out-of-gas-vs-revert.webp "Out of gas burns everything; REVERT refunds what is left.")
 
@@ -217,7 +247,11 @@ function grant(address[] calldata users, uint256[] calldata amounts) external {
 }
 ```
 
-My test grant wrote two credits and returned `totalCredits = 12`; the gas report showed 91,900 gas for that call. Never loop over an array that can grow without limit; a Merkle claim or pull withdrawal scales better. See the [Foundry gas tracking docs](https://book.getfoundry.sh/forge/gas-tracking) for snapshots and diffs.
+In the test, `grant` wrote two credits and returned `totalCredits = 12`; the gas report showed 91,900 gas for that call. Never loop over an array that can grow without limit; a Merkle claim or pull withdrawal scales better. See the [Foundry gas tracking docs](https://book.getfoundry.sh/forge/gas-tracking) for more.
+
+### Leave assembly for last
+
+Inline assembly (Yul) skips checks the compiler would add, and nothing puts them back. The `extcodesize` "is this a contract?" check is the classic case: during a constructor it returns zero, so the check can be bypassed. That is why OpenZeppelin removed `Address.isContract` in version 5. Only reach for assembly on a measured hot path, with tests already in place.
 
 ## Checklist before mainnet
 
