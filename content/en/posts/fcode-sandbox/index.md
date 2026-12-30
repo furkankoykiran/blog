@@ -33,7 +33,7 @@ File tools follow a path policy too. The dispatcher resolves existing paths with
 Local shell commands run through the `fcode-daemon sandbox-exec` helper. The helper sets the operating system limits before the program starts:
 
 - Linux: Landlock restricts writes to the workspace and read-only system roots.
-- macOS: Seatbelt runs an SBPL profile through `/usr/bin/sandbox-exec`. It denies writes outside the workspace, `workspace/.fcode-tmp` and the null/terminal devices, denies reads of SSH and cloud credential directories and fcode config stores, and denies networking when `allow_network` is false.
+- macOS: Seatbelt runs an SBPL profile through `/usr/bin/sandbox-exec`. It denies writes except inside the workspace, `workspace/.fcode-tmp` and the null/terminal devices, denies reads of SSH and cloud credential directories and fcode config stores, and denies networking when `allow_network` is false.
 - Windows: a per-workspace AppContainer profile grants write ACLs only for the workspace and scoped temp directory, plus optional `internetClient` capability. It launches with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` and tears down with a kill-on-close Job Object.
 
 ![A command passes the shell allowlist and helper, then enters Landlock, Seatbelt or AppContainer; a setup failure exits 126](img/sandbox-gates.svg "The shell gate and the three OS sandboxes; setup failure stops at exit 126.")

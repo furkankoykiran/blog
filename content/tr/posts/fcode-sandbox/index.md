@@ -33,7 +33,7 @@ Dosya araçları da yol politikasına uyuyor. Dağıtıcı var olan yolları `ca
 Yerel shell komutları `fcode-daemon sandbox-exec` yardımcısı üzerinden çalışıyor. Yardımcı, program başlamadan önce işletim sisteminin sınırlarını kuruyor:
 
 - Linux: Landlock yazmayı workspace'e ve salt okunur sistem köklerine sınırlıyor.
-- macOS: Seatbelt, `/usr/bin/sandbox-exec` üzerinden bir SBPL profili çalıştırıyor. Workspace, `workspace/.fcode-tmp` ve null/terminal aygıtları dışına yazmayı reddediyor; SSH ve bulut kimlik klasörleriyle fcode config depolarının okunmasını engelliyor; `allow_network` false olduğunda ağı kapatıyor.
+- macOS: Seatbelt, `/usr/bin/sandbox-exec` üzerinden bir SBPL profili çalıştırıyor. Workspace, `workspace/.fcode-tmp` ve null/terminal aygıtları dışındaki her yere yazmayı reddediyor; SSH ve bulut kimlik klasörleriyle fcode config depolarının okunmasını engelliyor; `allow_network` false olduğunda ağı kapatıyor.
 - Windows: her workspace için bir AppContainer profili, yazma ACL'lerini yalnızca workspace ve kapsamlı geçici klasöre veriyor, isteğe bağlı `internetClient` yeteneğini ekliyor. `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` ile başlatıyor ve kapanınca sonlandıran Job Object ile temizliyor.
 
 ![Komut shell allowlist'inden ve yardımcıdan geçip Landlock, Seatbelt veya AppContainer'a giriyor; kurulum hatası 126 ile çıkıyor](img/sandbox-gates.svg "Shell kapısı ve üç işletim sistemi sandbox'ı; kurulum hatası 126'da durur.")
