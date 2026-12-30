@@ -71,6 +71,9 @@ jobs:
           HUGO_GITHUB_TOKEN: ${{ secrets.HUGO_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
         run: hugo --gc --minify --panicOnWarning
 
+      - name: Syndication feed has no raw shortcodes
+        run: python scripts/check_syndication.py
+
       - name: Old URLs still resolve
         run: python scripts/check-old-urls.py
 
