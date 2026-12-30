@@ -2,7 +2,7 @@
 title: "Send Ethereum Transactions and Read Events with web3.py 8"
 description: "web3.py 8.0.0 on Python 3.12: connect a provider, send an EIP-1559 transaction, read an ERC-20 and fetch logs, run against local Anvil."
 date: 2024-05-30T12:00:00+03:00
-lastmod: 2026-12-30T06:35:00+03:00
+lastmod: 2026-12-30T06:25:00+03:00
 slug: "web3py-ethereum-interaction"
 postType: guide
 tags: ["web3", "ethereum", "python", "asyncio"]
@@ -14,7 +14,7 @@ draft: false
 Use web3.py 8 to talk to Ethereum: create a provider, sign EIP-1559 transactions with your own key, call ERC-20 view functions and read Transfer logs in block chunks. I ran every snippet below on 2026-12-30 with web3.py 8.0.0 on Python 3.12.3 against a local Anvil 1.11.0 chain with chain ID 31337. For a public network, test on Sepolia first.
 
 ```bash
-pip install "web3==8.0.0" python-dotenv
+pip install "web3==8.0.0"
 ```
 
 web3.py 8.0.0 needs Python 3.10 or newer. Read the [web3.py documentation](https://web3py.readthedocs.io/en/stable/) and the [v8.0.0 release notes](https://github.com/ethereum/web3.py/releases/tag/v8.0.0) before upgrading an older bot.
@@ -120,7 +120,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Both addresses printed `10000` in my run. The speedup comes from overlapping network waits. Cap concurrency with an `asyncio.Semaphore` so you stay under your provider's requests-per-second limit. I cover the asyncio side in the [asyncio concurrency post](/en/posts/python-asyncio-concurrent-processing/).
+On a fresh chain, both addresses printed `10000` in my run. The speedup comes from overlapping network waits. Cap concurrency with an `asyncio.Semaphore` so you stay under your provider's requests-per-second limit. I cover the asyncio side in the [asyncio concurrency post](/en/posts/python-asyncio-concurrent-processing/).
 
 ## Read an ERC-20 contract
 
@@ -145,14 +145,15 @@ ERC20_ABI = [
 
 w3 = Web3(Web3.HTTPProvider("http://127.0.0.1:18545"))
 TOKEN = Web3.to_checksum_address("0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512")
+OWNER = Web3.to_checksum_address("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266")
 token = w3.eth.contract(address=TOKEN, abi=ERC20_ABI)
 
 decimals = token.functions.decimals().call()
-raw = token.functions.balanceOf(TOKEN).call()
+raw = token.functions.balanceOf(OWNER).call()
 print("token:", token.functions.symbol().call(), decimals, raw / 10**decimals)
 ```
 
-On my local deployment, where the token address held the supply, it printed:
+Right after deployment, the deployer held the supply, so it printed:
 
 ```text
 token: USDC 6 1000000.0

@@ -2,7 +2,7 @@
 title: "web3.py 8 ile Ethereum İşlemi Gönderme ve Event Okuma"
 description: "Python 3.12 üzerinde web3.py 8.0.0: provider bağlantısı, EIP-1559 işlem gönderme, ERC-20 okuma ve logları parça parça çekme; yerel Anvil ile çalıştırıldı."
 date: 2024-05-30T12:00:00+03:00
-lastmod: 2026-12-30T06:35:00+03:00
+lastmod: 2026-12-30T06:25:00+03:00
 slug: "web3py-ethereum-blockchain-etkilesimi"
 postType: guide
 tags: ["web3", "ethereum", "python", "asyncio"]
@@ -14,7 +14,7 @@ draft: false
 Ethereum ile web3.py 8 kullanmak için bir provider oluştur, EIP-1559 işlemini kendi anahtarınla imzala, ERC-20 view fonksiyonlarını çağır ve Transfer loglarını blok aralıklarına bölerek oku. Aşağıdaki kodların hepsini 2026-12-30'da web3.py 8.0.0 ve Python 3.12.3 ile, zincir kimliği 31337 olan yerel Anvil 1.11.0 zincirinde çalıştırdım. Halka açık bir ağ için önce Sepolia'da dene.
 
 ```bash
-pip install "web3==8.0.0" python-dotenv
+pip install "web3==8.0.0"
 ```
 
 web3.py 8.0.0, Python 3.10 ve üstünü istiyor. Anahtarı ortam değişkeninden oku, `.env` dosyasını `.gitignore` içine ekle ve gerçek cüzdanda test anahtarı kullanma. Eski bir botu yükseltmeden önce [web3.py dokümanlarına](https://web3py.readthedocs.io/en/stable/) ve [v8.0.0 sürüm notlarına](https://github.com/ethereum/web3.py/releases/tag/v8.0.0) bak.
@@ -120,7 +120,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Benim çalıştırmamda iki adres de `10000` yazdırdı. Kazanç tamamen ağ beklemesinin örtüşmesinden gelir. Sağlayıcının saniye başına istek sınırını aşmamak için eşzamanlılığı bir `asyncio.Semaphore` ile sınırla. asyncio tarafını [asyncio ile paralel işlem yazısında](/posts/python-asyncio-paralel-islem/) anlattım.
+Temiz zincirde iki adres de benim çalıştırmamda `10000` yazdırdı. Kazanç tamamen ağ beklemesinin örtüşmesinden gelir. Sağlayıcının saniye başına istek sınırını aşmamak için eşzamanlılığı bir `asyncio.Semaphore` ile sınırla. asyncio tarafını [asyncio ile paralel işlem yazısında](/posts/python-asyncio-paralel-islem/) anlattım.
 
 ## Bir ERC-20 kontratını oku
 
@@ -145,14 +145,15 @@ ERC20_ABI = [
 
 w3 = Web3(Web3.HTTPProvider("http://127.0.0.1:18545"))
 TOKEN = Web3.to_checksum_address("0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512")
+OWNER = Web3.to_checksum_address("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266")
 token = w3.eth.contract(address=TOKEN, abi=ERC20_ABI)
 
 decimals = token.functions.decimals().call()
-raw = token.functions.balanceOf(TOKEN).call()
+raw = token.functions.balanceOf(OWNER).call()
 print("token:", token.functions.symbol().call(), decimals, raw / 10**decimals)
 ```
 
-Yerel deploy'umda arz token adresinde duruyordu ve çıktı şöyleydi:
+Deploy'dan hemen sonra arz deploy eden hesaptaydı ve çıktı şöyleydi:
 
 ```text
 token: USDC 6 1000000.0
