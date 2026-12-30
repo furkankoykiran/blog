@@ -72,6 +72,14 @@ On Cancun chains, `ReentrancyGuardTransient` keeps the lock in transient storage
 A Foundry test with an attacker contract proves both sides. The attacker deposits 1 ETH, then re-enters while the vault still holds money:
 
 ```solidity {title="test/Reentrancy.t.sol"}
+import {Test} from "forge-std/Test.sol";
+import {VulnerableVault, SafeVault} from "../src/Vaults.sol";
+
+interface IVault {
+    function deposit() external payable;
+    function withdraw() external;
+}
+
 contract Attacker {
     IVault public immutable vault;
 
@@ -136,6 +144,10 @@ The first test drains the vulnerable vault. The second reverts and leaves its 10
 `onlyOwner` is fine for a toy contract, but one stolen key then owns everything. Split permissions instead. Give minting to a hot wallet, pausing to a fast responder, and admin to a multisig such as Safe.
 
 ```solidity {title="src/Checklist.sol"}
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+
 contract GameToken is ERC20, AccessControl, Pausable {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");

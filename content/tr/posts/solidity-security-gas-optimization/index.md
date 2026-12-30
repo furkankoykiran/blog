@@ -73,6 +73,14 @@ Cancun sonrası ağlarda `ReentrancyGuardTransient` kilidi transient storage'da 
 Foundry testi saldırgan bir kontratla iki tarafı da kanıtlar. Saldırgan 1 ETH yatırır, kasa hâlâ para tutarken yeniden girer:
 
 ```solidity {title="test/Reentrancy.t.sol"}
+import {Test} from "forge-std/Test.sol";
+import {VulnerableVault, SafeVault} from "../src/Vaults.sol";
+
+interface IVault {
+    function deposit() external payable;
+    function withdraw() external;
+}
+
 contract Attacker {
     IVault public immutable vault;
 
@@ -137,6 +145,10 @@ Ran 2 test suites in 1.29s (2.56s CPU time): 6 tests passed, 0 failed, 0 skipped
 `onlyOwner` oyuncak bir kontrat için yeterli olabilir ama tek anahtar çalınırsa her şey onun olur. Yetkileri ayır: minting sıcak cüzdanda, pause hızlı tepki veren bir adreste, admin de Safe gibi bir multisig'te olsun.
 
 ```solidity {title="src/Checklist.sol"}
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+
 contract GameToken is ERC20, AccessControl, Pausable {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
