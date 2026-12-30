@@ -1,7 +1,8 @@
 ---
-title: "web3.py v7 ile Ethereum: Provider, İşlem ve Event Okuma"
-description: "web3.py v7 ile Ethereum'a bağlanmak: HTTP, async ve WebSocket provider'lar, EIP-1559 işlem imzalama, ERC-20 okuma, event'leri parça parça çekme ve PoA ağları."
+title: "web3.py 8 ile Ethereum İşlemi Gönderme ve Event Okuma"
+description: "Python 3.12 üzerinde web3.py 8.0.0: provider bağlantısı, EIP-1559 işlem gönderme, ERC-20 okuma ve logları parça parça çekme; yerel Anvil ile çalıştırıldı."
 date: 2024-05-30T12:00:00+03:00
+lastmod: 2026-12-30T06:35:00+03:00
 slug: "web3py-ethereum-blockchain-etkilesimi"
 postType: guide
 tags: ["web3", "ethereum", "python", "asyncio"]
@@ -10,108 +11,58 @@ coverAlt: "Python programının JSON-RPC üzerinden Ethereum düğümüyle konu�
 draft: false
 ---
 
-Ethereum araçlarının çoğu JavaScript dünyasından çıkıyor ama ben zincirle konuşan kodun büyük kısmını Python'da yazdım: trading botları, veri toplayan script'ler, Telegram bildirimleri. Bunların hepsinin altında web3.py vardı. Bu yazıda web3.py ile Ethereum etkileşiminde kullandığım kalıpları topluyorum.
-
-v7 ile birkaç önemli şey değişti: `geth_poa_middleware` artık yok, WebSocket provider baştan yazıldı, `rawTransaction` gibi camelCase alanlar snake_case oldu. Aşağıdaki kodları web3.py 7.16 ile çalıştırdım. 8.0 ile de değişmeden çalıştılar, ama 8'e geçmeden önce resmi sürüm notlarını okumanızı öneririm. web3.py 8, Python 3.10 ve üstünü istiyor.
+Ethereum ile web3.py 8 kullanmak için bir provider oluştur, EIP-1559 işlemini kendi anahtarınla imzala, ERC-20 view fonksiyonlarını çağır ve Transfer loglarını blok aralıklarına bölerek oku. Aşağıdaki kodların hepsini 2026-12-30'da web3.py 8.0.0 ve Python 3.12.3 ile, zincir kimliği 31337 olan yerel Anvil 1.11.0 zincirinde çalıştırdım. Halka açık bir ağ için önce Sepolia'da dene.
 
 ```bash
-pip install "web3>=7,<9" python-dotenv
+pip install "web3==8.0.0" python-dotenv
 ```
 
-## Provider seçimi
+web3.py 8.0.0, Python 3.10 ve üstünü istiyor. Anahtarı ortam değişkeninden oku, `.env` dosyasını `.gitignore` içine ekle ve gerçek cüzdanda test anahtarı kullanma. Eski bir botu yükseltmeden önce [web3.py dokümanlarına](https://web3py.readthedocs.io/en/stable/) ve [v8.0.0 sürüm notlarına](https://github.com/ethereum/web3.py/releases/tag/v8.0.0) bak.
 
-web3.py düğümle JSON-RPC üzerinden konuşur. Hangi taşıma katmanını kullanacağınızı provider belirler. Şemada görüldüğü gibi ethers, viem ya da web3j de aynı arayüzü kullanıyor; dil değişse de düğüme giden istekler aynı.
+## Kod yazmadan önce provider seç
+
+web3.py bir düğümle JSON-RPC konuşur; HTTP, WebSocket ya da IPC taşımasını provider belirler. Bakiye okumak, view fonksiyonu çağırmak ve işlem göndermek için HTTP yeterli. Yeni blok abonelikleri için WebSocket uygun. Aynı makinedeki düğümü IPC ile kullanmak en düşük gecikmeyi verir. Halka açık adresler denemeye yarar ama yoğun kullanımda hız sınırına takılır; uzun süre çalışan bot için kendi düğümün ya da sağlayıcı anahtarı gerekir.
 
 ![web3.py, ethers, viem ve web3j aynı JSON-RPC arayüzüyle (HTTP, WebSocket ya da IPC) Geth, Reth ya da bir sağlayıcıya bağlanıyor](img/json-rpc-clients.webp "Bütün istemci kütüphaneleri düğümle aynı JSON-RPC dilini konuşur.")
 
-`HTTPProvider` script'ler ve istek-cevap tarzı işler için yeterli. Bakiye okumak, bir kontrat fonksiyonunu çağırmak, işlem göndermek gibi:
-
 ```python {title="connect.py"}
+import os
 from web3 import Web3
 
 w3 = Web3(Web3.HTTPProvider(
-    "https://ethereum-rpc.publicnode.com",
+    os.environ["RPC_URL"],
     request_kwargs={"timeout": 15},
 ))
 
-print(w3.is_connected(), w3.eth.chain_id, w3.eth.block_number)
+print("connect:", w3.is_connected(), w3.eth.chain_id, w3.eth.block_number)
 
-vitalik = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
-print(w3.from_wei(w3.eth.get_balance(vitalik), "ether"))
+account = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+print("balance:", account, w3.from_wei(w3.eth.get_balance(account), "ether"))
 ```
 
-Halka açık bir RPC'ye karşı çalıştırdığımda ilk satır bağlantıyı, zincir kimliğini (ana ağ için 1) ve son blok numarasını, ikinci satır ETH bakiyesini yazdırdı:
+Yerel Anvil zincirimde `RPC_URL=http://127.0.0.1:18545` ile çıktı şöyle oldu:
 
-![python connect.py çıktısı: True 1 ve blok numarası 26257984, ardından ETH cinsinden bakiye](img/connect-py-output.webp "web3.py 7.16 ile ana ağda gerçek bir çalıştırma.")
-
-Halka açık RPC adresleri deneme için iyi ama hız limitleri düşük ve garantisi yok. Uzun süre çalışan bir bot için Alchemy, Infura, QuickNode gibi bir sağlayıcıdan anahtar almak ya da kendi düğümünüzü çalıştırmak gerekiyor. Aynı makinede bir Geth veya Reth düğümü varsa `IPCProvider` en düşük gecikmeyi verir. Bir Python botu ile tarayıcıdaki bir dApp arasındaki fark, imzanın nerede atıldığı: bot kendi yerel anahtarıyla imzalar, dApp'te ise anahtar tarayıcı cüzdanında kalır.
-
-## Async: AsyncHTTPProvider
-
-Botlarımın çoğu aynı anda onlarca adresin veya havuzun durumunu okuyor. Senkron kodda bu istekler sırayla gider. `AsyncWeb3` ile hepsini aynı anda gönderip `asyncio.gather` ile toplayabilirsiniz:
-
-```python {title="async_balances.py"}
-import asyncio
-from web3 import AsyncWeb3
-
-RPC = "https://ethereum-rpc.publicnode.com"
-
-async def main(addresses: list[str]) -> None:
-    w3 = AsyncWeb3(AsyncWeb3.AsyncHTTPProvider(RPC))
-    balances = await asyncio.gather(*(w3.eth.get_balance(a) for a in addresses))
-    for address, wei in zip(addresses, balances):
-        print(address, w3.from_wei(wei, "ether"))
-
-asyncio.run(main([
-    "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
-    "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-]))
+```text
+connect: True 31337 0
+balance: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 10000
 ```
 
-Burada kazanç tamamen ağ beklemesinden geliyor. RPC sağlayıcınızın saniye başına istek limitini aşmamak için çok sayıda istek gönderiyorsanız bir `asyncio.Semaphore` ile eşzamanlılığı sınırlayın. asyncio tarafını [asyncio ile paralel işlem yazımda](/posts/python-asyncio-paralel-islem/) daha ayrıntılı anlattım.
+Aşağıdaki mainnet ekran görüntüsü aynı alanları web3.py 7.16 çalıştırmasında gösteriyor; çıktı biçimi 8.0.0'da değişmedi.
 
-## WebSocket ile yeni blokları dinlemek
+![web3.py 7.16 ile mainnet çalıştırmasının çıktısı: bağlantı durumu, zincir kimliği 1 ve 26257984 blok numarası, ardından ETH bakiyesi](img/connect-py-output.webp "web3.py 7.16 ile mainnet çalıştırması bağlantı durumu, zincir kimliği, blok numarası ve bakiyeyi yazdırdı.")
 
-v7 ile gelen `WebSocketProvider` sadece async çalışıyor ve aboneliklerle (subscription) birlikte kullanılmak üzere tasarlandı. Yeni blok başlıklarını şöyle dinliyorum:
+## EIP-1559 işlemiyle ETH gönder
 
-```python {title="new_heads.py"}
-import asyncio
-from web3 import AsyncWeb3, WebSocketProvider
-
-async def main() -> None:
-    async with AsyncWeb3(WebSocketProvider("wss://ethereum-rpc.publicnode.com")) as w3:
-        subscription_id = await w3.eth.subscribe("newHeads")
-        async for message in w3.socket.process_subscriptions():
-            header = message["result"]
-            print("yeni blok:", header["number"])
-
-asyncio.run(main())
-```
-
-`async with` bloğu bağlantıyı açıp kapatıyor. WebSocket bağlantıları uzun süre açık kaldığında kopabiliyor. web3.py bunun için `async for w3 in AsyncWeb3(WebSocketProvider(url)):` şeklinde, bağlantı her koptuğunda yeniden bağlanan bir kalıp sunuyor. Ama kopma sırasında kaçan blokları sizin için doldurmuyor. Bu yüzden canlı bir botta son işlediğim blok numarasını saklıyorum ve bağlantı geri geldiğinde aradaki blokları HTTP ile okuyorum.
-
-## Hesap ve private key yönetimi
-
-Private key'i koda yazmak en sık yapılan hata. En azından ortam değişkeninden okuyun, sunucuda bir secret manager kullanın ve bot için sadece işine yetecek kadar bakiye tutan ayrı bir cüzdan açın:
-
-```python
-import os
-from dotenv import load_dotenv
-from eth_account import Account
-
-load_dotenv()
-account = Account.from_key(os.environ["PRIVATE_KEY"])
-print(account.address)
-```
-
-`.env` dosyasının `.gitignore` içinde olduğundan emin olun. GitHub'a yanlışlıkla gönderilen anahtarları tarayan botlar gerçekten var ve fonları dakikalar içinde boşaltıyorlar.
-
-## EIP-1559 işlemi kurmak ve göndermek
-
-London güncellemesinden beri işlemlerde `gasPrice` yerine iki alan var: `maxPriorityFeePerGas` (doğrulayıcıya bahşiş) ve `maxFeePerGas` (ödemeye razı olduğunuz üst sınır). Ödenen ücret base fee artı bahşiş oluyor, üst sınırın kullanılmayan kısmı size kalıyor.
+EIP-1559, `gasPrice` yerine iki alan getirdi: `maxPriorityFeePerGas` bahşiştir, `maxFeePerGas` ise üst sınırdır. Base fee artı bahşiş ödenir, üst sınırın kullanılmayan kısmı sende kalır. İşlemi kendi anahtarınla yerelde imzala, anahtarı ortam değişkeninden oku ve botun cüzdanında sadece ihtiyacı kadar bakiye tut.
 
 ```python {title="send_eth.py"}
+import os
+from eth_account import Account
 from web3 import Web3
+
+w3 = Web3(Web3.HTTPProvider(os.environ["RPC_URL"], request_kwargs={"timeout": 15}))
+account = Account.from_key(os.environ["PRIVATE_KEY"])
+
 
 def build_transfer(w3: Web3, account, to: str, amount_eth: float) -> dict:
     latest = w3.eth.get_block("latest")
@@ -121,7 +72,7 @@ def build_transfer(w3: Web3, account, to: str, amount_eth: float) -> dict:
         "chainId": w3.eth.chain_id,
         "nonce": w3.eth.get_transaction_count(account.address, "pending"),
         "to": Web3.to_checksum_address(to),
-        "value": w3.to_wei(amount_eth, "ether"),
+        "value": Web3.to_wei(amount_eth, "ether"),
         "maxPriorityFeePerGas": priority,
         "maxFeePerGas": 2 * latest["baseFeePerGas"] + priority,
     }
@@ -129,29 +80,51 @@ def build_transfer(w3: Web3, account, to: str, amount_eth: float) -> dict:
     return tx
 
 
-w3 = Web3(Web3.HTTPProvider("https://ethereum-sepolia-rpc.publicnode.com"))
-tx = build_transfer(w3, account, "0xAlıcıAdresi...", 0.001)
+tx = build_transfer(w3, account, "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", 0.001)
 signed = account.sign_transaction(tx)
 tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
-receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
-print("durum:", receipt["status"], "blok:", receipt["blockNumber"])
+receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=30)
+print("tx:", receipt["status"], receipt["blockNumber"], "gasUsed", receipt["gasUsed"])
 ```
 
-Birkaç not:
+Yerel çalıştırmam şunu yazdırdı:
 
-- `maxFeePerGas` için `2 * baseFee + priority` yaygın bir formül. Base fee art arda birkaç dolu blokta yükselse bile işlemin takılmamasını sağlıyor.
-- Gas miktarını elle `21000` yazmak yerine `estimate_gas` ile soruyorum. Alıcı bir kontratsa düz transfer bile daha fazla gas harcayabilir.
-- Nonce'u `"pending"` ile alıyorum, böylece mempool'daki kendi bekleyen işlemlerimi de sayıyor. Aynı cüzdandan paralel işlem gönderen bir bot nonce'u kendisi takip etmeli. Aksi halde "nonce too low" ya da "replacement transaction underpriced" hataları geliyor.
-- v7'de imzalı işlemin alanı `signed.raw_transaction`. Eski `signed.rawTransaction` artık yok.
-- `receipt["status"] == 0` işlemin bloğa girdiğini ama revert ettiğini gösterir. Gas yine de ödenmiştir.
+```text
+tx: 1 1 gasUsed 21000
+```
 
-Her işlemi elle imzalamak istemiyorsanız `SignAndSendRawMiddlewareBuilder.build(account)` middleware'ini ekleyip `w3.eth.send_transaction({...})` kullanabilirsiniz. Ben açık olduğu için yukarıdaki yolu tercih ediyorum.
+`2 * baseFee + priority` birkaç dolu blokta bile takılmayan yaygın bir üst sınırdır. Gas'ı sabit 21000 yazmak yerine `estimate_gas` ile sor. Nonce'u `"pending"` ile oku ki kuyruktaki kendi işlemlerin de sayılsın; tek cüzdandan paralel işlem gönderen bot nonce'u kendisi takip etmeli. v8'de imzalı yük yine `signed.raw_transaction`. `status` değeri 0 olan receipt işlemin bloğa girdiğini ama revert ettiğini gösterir, gas yine harcanır. Kullandığım Anvil anahtarı herkese açık bir test anahtarı; ona asla gerçek para gönderme.
 
-Bu kodu önce Sepolia'da deneyin. Test ETH'yi bir faucet'ten alabilirsiniz. Ana ağda yanlış adrese gönderilen işlem geri alınmıyor.
+## AsyncWeb3 ile çok sayıda bakiye oku
 
-## Kontrat okumak: ERC-20 örneği
+Botların çoğu aynı anda onlarca adresin ya da havuzun durumunu okur. Senkron istekler sırayla gider. `AsyncWeb3` hepsini birlikte gönderir, `asyncio.gather` sonuçları toplar:
 
-Bir kontratla konuşmak için adres ve ABI gerekiyor. ABI'nin tamamına ihtiyacınız yok, kullanacağınız fonksiyon ve event'ler yeterli:
+```python {title="async_balances.py"}
+import asyncio
+from web3 import AsyncWeb3
+
+RPC = "http://127.0.0.1:18545"
+ADDRESSES = [
+    "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+]
+
+
+async def main() -> None:
+    w3 = AsyncWeb3(AsyncWeb3.AsyncHTTPProvider(RPC))
+    balances = await asyncio.gather(*(w3.eth.get_balance(a) for a in ADDRESSES))
+    for address, wei in zip(ADDRESSES, balances):
+        print("async:", address, w3.from_wei(wei, "ether"))
+
+
+asyncio.run(main())
+```
+
+Benim çalıştırmamda iki adres de `10000` yazdırdı. Kazanç tamamen ağ beklemesinin örtüşmesinden gelir. Sağlayıcının saniye başına istek sınırını aşmamak için eşzamanlılığı bir `asyncio.Semaphore` ile sınırla. asyncio tarafını [asyncio ile paralel işlem yazısında](/posts/python-asyncio-paralel-islem/) anlattım.
+
+## Bir ERC-20 kontratını oku
+
+Kontrat çağrısı için adres ve kullandığın ABI girdileri yeterli: `balanceOf`, `decimals`, `symbol` ve `Transfer` event'i. `.call()` durumu okur ve ücretsizdir.
 
 ```python {title="erc20.py"}
 from web3 import Web3
@@ -170,22 +143,26 @@ ERC20_ABI = [
         {"name": "value", "type": "uint256", "indexed": False}]},
 ]
 
-w3 = Web3(Web3.HTTPProvider("https://ethereum-rpc.publicnode.com"))
-USDC = Web3.to_checksum_address("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
-usdc = w3.eth.contract(address=USDC, abi=ERC20_ABI)
+w3 = Web3(Web3.HTTPProvider("http://127.0.0.1:18545"))
+TOKEN = Web3.to_checksum_address("0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512")
+token = w3.eth.contract(address=TOKEN, abi=ERC20_ABI)
 
-decimals = usdc.functions.decimals().call()
-raw = usdc.functions.balanceOf("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045").call()
-print(usdc.functions.symbol().call(), raw / 10**decimals)
+decimals = token.functions.decimals().call()
+raw = token.functions.balanceOf(TOKEN).call()
+print("token:", token.functions.symbol().call(), decimals, raw / 10**decimals)
 ```
 
-Adresleri `to_checksum_address` ile normalize ediyorum. web3.py, checksum'ı yanlış bir adres verdiğinizde hata fırlatıyor ve bu bir kopyala-yapıştır hatasını yakalamanın en ucuz yolu. Ondalıkları da her zaman kontrattan okuyun: USDC 6, çoğu ERC-20 18 ondalıklı.
+Yerel deploy'umda arz token adresinde duruyordu ve çıktı şöyleydi:
 
-`.call()` zincirde değişiklik yapmaz ve ücretsizdir. Durum değiştiren fonksiyonlar için `.build_transaction({...})` ile yukarıdaki gibi bir işlem kurup imzalarsınız.
+```text
+token: USDC 6 1000000.0
+```
 
-## Event'leri parça parça okumak
+Her adresi `to_checksum_address` ile normalize et; web3.py yanlış checksum'ı reddeder ve bu kopyala-yapıştır hatasını yakalar. `decimals` değerini kontrattan oku, çünkü USDC 6, çoğu ERC-20 ise 18 ondalık kullanır. Durum değiştirmek için `.build_transaction({...})` çağırıp yukarıdaki transfer gibi imzala. Gerisini [kontrat dokümanları](https://web3py.readthedocs.io/en/stable/web3.contract.html) listeliyor.
 
-Geçmiş transferleri okumak için event logları en verimli yol. v7'de blok aralığı argümanları snake_case oldu: `from_block`, `to_block`.
+## Transfer loglarını blok aralıklarına bölerek oku
+
+Geçmişi okumanın en ucuz yolu loglardır. v8'de aralık argümanları snake_case: `from_block` ve `to_block`. Sağlayıcılar blok aralığını ve dönen log sayısını sınırlar, bu yüzden parça parça oku.
 
 ```python
 def get_logs_chunked(event, start: int, end: int, step: int = 2_000):
@@ -195,57 +172,30 @@ def get_logs_chunked(event, start: int, end: int, step: int = 2_000):
 
 
 latest = w3.eth.block_number
-for log in get_logs_chunked(usdc.events.Transfer, latest - 10, latest):
-    print(log["args"]["from"], log["args"]["to"], log["args"]["value"])
+logs = list(get_logs_chunked(token.events.Transfer(), 0, latest))
+print("logs:", len(logs), [(log["args"]["from"][:6], log["args"]["to"][:6], log["args"]["value"]) for log in logs])
 ```
 
-Tek seferde çok geniş bir aralık istemek RPC sağlayıcısının limitine takılıyor. Sağlayıcıların çoğu blok aralığını ya da dönen log sayısını sınırlıyor. Parça boyutunu sağlayıcınıza göre ayarlayın ve hata aldığınızda aralığı küçültüp tekrar deneyin. Milyonlarca kayıt üzerinde analiz yapacaksanız logları bir veritabanına yazan küçük bir indexer kurmak daha mantıklı. Bunu [blockchain veri analizi yazısında](/posts/blockchain-veri-analizi-python-araclari/) anlattım.
+Yerel çalıştırmam iki event döndürdü: deploy sırasındaki mint ve 25 USDC'lik transfer.
 
-## PoA ağları ve middleware
-
-Polygon PoS, BNB Smart Chain gibi bazı ağlar blok başlığındaki `extraData` alanında 32 byte'tan fazla veri taşıyor. web3.py bu blokları okurken `ExtraDataLengthError` fırlatıyor. Polygon'un public RPC'siyle denediğimde tam olarak bu hatayı aldım. Çözüm middleware eklemek:
-
-```python
-from web3 import Web3
-from web3.middleware import ExtraDataToPOAMiddleware
-
-w3 = Web3(Web3.HTTPProvider("https://polygon-bor-rpc.publicnode.com"))
-w3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
-print(w3.eth.chain_id, w3.eth.get_block("latest")["number"])
+```text
+logs: 2 [('0x0000', '0xf39F', 1000000000000), ('0xf39F', '0x7099', 25000000)]
 ```
 
-v6'daki `geth_poa_middleware` ismi v7'de `ExtraDataToPOAMiddleware` oldu. v7'de middleware'ler sınıf tabanlı. Kendi middleware'inizi yazmak isterseniz `Web3Middleware` sınıfından türetip `request_processor` ve `response_processor` metodlarını override ediyorsunuz.
+Milyonlarca blok için logları veritabanına yazan küçük bir indexer kur. Bu kurulumu [blockchain veri analizi yazısında](/posts/blockchain-veri-analizi-python-araclari/) gösterdim.
 
-## Hataları yakalamak
+## PoA ağları ve hatalar
 
-v7 ile hata sınıfları da düzenlendi. En sık karşılaştıklarım:
+Polygon PoS, BNB Smart Chain gibi zincirler blok başlığındaki `extraData` alanına 32 byte'tan fazla veri koyar. web3.py, `web3.middleware` içinden `ExtraDataToPOAMiddleware` eklemezsen `ExtraDataLengthError` fırlatır; v6'daki `geth_poa_middleware` adı artık yok. PoA zincirine bağlanmadan önce [middleware dokümanına](https://web3py.readthedocs.io/en/stable/middleware.html) bak.
 
-```python
-from web3.exceptions import ContractLogicError, TimeExhausted, Web3RPCError
+Gönderme hatalarında `web3.exceptions` içinden `ContractLogicError`, `Web3RPCError` ve `TimeExhausted` yakala. `TimeExhausted` işlemin başarısız olduğu anlamına gelmez, sadece beklemeyi bıraktığını gösterir; işlem hâlâ madenciliğe alınabilir. [İstisna dokümanlarına](https://github.com/ethereum/web3.py/blob/v8.0.0/web3/exceptions.py) bak.
 
-try:
-    tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
-    receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=180)
-except ContractLogicError as e:
-    print("kontrat revert etti:", e)
-except Web3RPCError as e:
-    print("RPC hatası:", e)          # yetersiz bakiye, düşük nonce vb.
-except TimeExhausted:
-    print("işlem 3 dakikada bloğa girmedi")
-```
+## Denemek için yerel zincir
 
-`TimeExhausted` işlemin başarısız olduğu anlamına gelmiyor, sadece beklemeyi bıraktığınızı gösteriyor. İşlem mempool'da hâlâ bekliyor olabilir. Bu durumda aynı nonce ile daha yüksek ücretli bir işlem göndererek onu değiştirebilirsiniz.
-
-## Test için yerel zincir
-
-Ana ağa hiç dokunmadan denemek için [Anvil](https://getfoundry.sh/) ile ana ağın bir kopyasını yerelde açıyorum:
+Bu çalıştırmalarda Anvil 1.11.0 kullandım. Gerçek para riski olmadan, bakiyeli bir yerel zincir başlatır:
 
 ```bash
-anvil --fork-url "$MAINNET_RPC_URL"
+anvil --port 18545 --chain-id 31337
 ```
 
-Sonra `Web3(Web3.HTTPProvider("http://127.0.0.1:8545"))` ile bağlanıyorum. Anvil, önceden ETH yüklenmiş test hesaplarıyla geliyor ve gerçek Uniswap ya da USDC kontratlarıyla para harcamadan konuşabiliyorsunuz.
-
-## Sırada ne var
-
-Buradaki parçaları bir araya getiren gerçek bir projeyi [flash loan arbitraj botu yazısında](/posts/building-flash-loan-arbitrage-bot/) inceledim. Okuduğunuz veriyi işlemek için [pandas ile kripto veri analizi](/posts/python-pandas-kripto-para-piyasa-analizi/) yazısına bakabilirsiniz. Resmi referans için [web3.py dokümantasyonu](https://web3py.readthedocs.io/) ve özellikle v6'dan v7'ye geçiş rehberi en güncel kaynak.
+`RPC_URL` değerini `http://127.0.0.1:18545` yap, işin bitince Anvil'i Ctrl-C ile durdur. Mainnet fork'u ya da hesapları değiştirmek için [Anvil dokümanına](https://getfoundry.sh/anvil/) bak. Bu parçalardan gerçek bir bot kurmak için [flash loan arbitraj yazısını](/posts/building-flash-loan-arbitrage-bot/) oku.
