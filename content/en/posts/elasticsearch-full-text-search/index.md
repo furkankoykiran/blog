@@ -2,6 +2,7 @@
 title: "Elasticsearch Full-Text Search in Production"
 description: "Full-text search with Elasticsearch 8/9 and the Python client: strict mappings, language analyzers, zero-downtime reindexing with aliases, shards, pagination."
 date: 2025-08-05T09:00:00+03:00
+lastmod: 2026-12-30T01:15:17+03:00
 slug: "elasticsearch-full-text-search"
 postType: guide
 tags: ["databases", "python", "performance", "devops"]
@@ -165,7 +166,7 @@ For time-series data like logs, skip manual aliases and use data streams with IL
 
 ## Sizing shards and the cluster
 
-The shard count depends on data size. Elastic's current guidance is 10 to 50 GB per shard and fewer than 200 million documents. Tiny shards waste heap and file handles; huge ones take hours to move when a node dies. Since 8.x, new indices default to one primary shard, which is usually fine for a small catalog.
+The shard count depends on data size. Elastic's current guidance is 10 to 50 GB per shard and fewer than 200 million documents. Tiny shards waste heap and file handles; huge ones take hours to move when a node dies. Since 7.0, new indices default to one primary shard; earlier versions created five ([Elasticsearch 7.0 breaking changes](https://www.elastic.co/guide/en/elasticsearch/reference/7.0/breaking-changes-7.0.html)). One shard is usually fine for a small catalog. You can override the default with `number_of_shards` in the index settings, but changing it later requires a reindex.
 
 Keep at least one replica. On a single-node cluster, though, the replica has nowhere to go and the cluster stays yellow, so set `number_of_replicas: 0` in development.
 

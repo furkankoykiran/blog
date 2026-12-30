@@ -1,6 +1,6 @@
 ---
 title: "GitHub Actions Self-Hosted Runner Kurulumu: Linux Rehberi"
-description: "Ücretsiz GitHub Actions dakikaları (ayda 2.000) bitince Linux sunucumu self-hosted runner yaptım: ayrı kullanıcı, SHA256 doğrulama, systemd, etiket, güvenlik."
+description: "Aylık 2.000 ücretsiz GitHub Actions dakikam bitince Linux sunucumu self-hosted runner yaptım: ayrı kullanıcı, SHA256 kontrolü, systemd, etiketler ve güvenlik."
 date: 2026-05-06T12:00:00+03:00
 slug: "github-actions-self-hosted-runner-tr"
 postType: guide

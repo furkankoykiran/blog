@@ -2,6 +2,7 @@
 title: "Memoryze: A Spaced Repetition App with React and Supabase"
 description: "How I built Memoryze in one night: the SM-2 algorithm, Supabase auth and row level security, a 3D card flip in Framer Motion, and two bugs I still need to fix."
 date: 2026-02-05T14:00:00+03:00
+lastmod: 2026-12-30T01:24:12+03:00
 slug: "memoryze-spaced-repetition-flashcards"
 postType: project
 repo: furkankoykiran/Memoryze
@@ -28,11 +29,13 @@ I wrote it on the night of February 5, 2026, in a session of roughly two hours. 
 ## Stack and architecture
 
 - React 19 and TypeScript, built with Vite 7.
-- Tailwind CSS 3 for a dark, glassy UI.
+- Tailwind CSS 4 for a dark, glassy UI.
 - Framer Motion 12 for animation.
 - Supabase for the PostgreSQL database and email/password auth, password reset included.
 - react-i18next for English and Turkish, picked from the browser language.
 - React Router 7, deployed to GitHub Pages by a GitHub Actions workflow.
+
+Tailwind CSS 4, released in January 2025, configures themes in CSS with `@theme` tokens instead of `tailwind.config.js` ([Tailwind CSS v4](https://tailwindcss.com/blog/tailwindcss-v4)). It is the current major release, and in Vite the `@tailwindcss/vite` plugin replaces the PostCSS setup common with 3.x.
 
 There's no backend of my own; the browser talks to Supabase directly. The data model is two tables: `decks`, and `cards`, which holds each card's front, back and review state.
 

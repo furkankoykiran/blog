@@ -1,5 +1,5 @@
 ---
-title: "Prometheus ve Grafana ile İzleme: Production Notları"
+title: "Prometheus ve Grafana ile İzleme: Üretim Notları"
 description: "Prometheus ve Grafana ile izleme: cardinality tuzağı, Golden Signals için PromQL, recording rule, Alertmanager yönlendirme ve Thanos ile uzun süreli saklama."
 date: 2025-09-01T14:00:00+03:00
 slug: "prometheus-grafana-ile-izleme"

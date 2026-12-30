@@ -1,6 +1,6 @@
 ---
 title: "GitLab'dan GitHub'a Dönüş: Jekyll Blogumun Göç Hikâyesi"
-description: "GitHub hesabım askıya alınınca blogumu ve repolarımı GitLab'a taşıyıp geri döndüm. GitLab CI ile GitHub Actions farkları ve platformdan bağımsız kalmak."
+description: "GitHub hesabım askıya alınınca blogumu ve repolarımı GitLab'a taşıyıp geri döndüm. GitLab CI ile GitHub Actions farkları ve neleri koruduğum."
 date: 2026-02-02T10:00:00+03:00
 slug: "gitlab-github-macerasi-jekyll-altyapisi"
 postType: story

@@ -1,6 +1,6 @@
 ---
 title: "Celery mi Arq mı? Python'da Asenkron Görev Kuyruğu"
-description: "Celery ve Arq ile asenkron görev kuyruğu: güvenli Celery ayarları, async Arq worker, idempotency, visibility timeout, retry ve izleme. Arq'ın bakım modu notu."
+description: "Celery ve Arq ile asenkron görev kuyruğu: güvenli Celery ayarları, async Arq worker, idempotency, visibility timeout, retry'lar ve Arq'ın bakım modu."
 date: 2025-02-08T10:00:00+03:00
 slug: "celery-arq-asenkron-gorev-kuyrugu"
 postType: guide

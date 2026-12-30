@@ -1,6 +1,6 @@
 ---
 title: "FastAPI ile REST API Geliştirme: Pydantic v2 ve Async"
-description: "FastAPI ile REST API geliştirme: Pydantic v2 şemaları, Annotated bağımlılıklar, async SQLAlchemy, testler ve Docker ile üretime çıkış. Çalışan kodlarla."
+description: "FastAPI ile REST API geliştirme: Pydantic v2 şemaları, Annotated bağımlılıklar, async SQLAlchemy, testler ve yalın Docker kurulumu. Çalışan kodlarla."
 date: 2024-04-27T12:00:00+03:00
 slug: "python-fastapi-restful-api-gelistirme"
 postType: guide

@@ -1,6 +1,6 @@
 ---
 title: "Docker ile Python Uygulaması: uv ve Multi-Stage Build"
-description: "Docker ile Python uygulamasını uv, multi-stage build, root olmayan kullanıcı, healthcheck ve Compose ile üretime hazır hale getirmek için pratik bir rehber."
+description: "Python uygulamasını Docker'a alma: uv ile multi-stage Dockerfile, root olmayan kullanıcı, curl'süz healthcheck, Docker Compose ve SHA imaj etiketleri."
 date: 2024-10-14T09:30:00+03:00
 slug: "docker-ile-python-uygulamasi-containerization"
 postType: guide

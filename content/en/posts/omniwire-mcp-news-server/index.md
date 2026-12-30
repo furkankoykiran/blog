@@ -2,6 +2,7 @@
 title: "OmniWire-MCP: A Fault-Tolerant News Server for AI Agents"
 description: "OmniWire-MCP serves RSS, Atom, JSON and HTML sources to AI assistants, with a circuit breaker per source, content sniffing, Zod schemas and a bumpy npm release."
 date: 2026-02-06T20:00:00+03:00
+lastmod: 2026-12-30T01:27:31+03:00
 slug: "omniwire-mcp-news-server"
 postType: project
 repo: furkankoykiran/OmniWire-MCP
@@ -174,7 +175,7 @@ Starting fresh today, I'd drop the token entirely. npm [trusted publishing](http
 
 ## Installing it
 
-Node.js 18 or later is enough. For Claude Desktop, add this to `claude_desktop_config.json`:
+A maintained Node.js LTS release, such as Node.js 22 or 24, is enough. Node 18 reached end of life on 2025-04-30 and Node 20 followed on 2026-04-30 ([Node.js release schedule](https://github.com/nodejs/Release/blob/main/schedule.json)). For Claude Desktop, add this to `claude_desktop_config.json`:
 
 ```json
 {

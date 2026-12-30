@@ -1,6 +1,6 @@
 ---
-title: "Google RE2'ye Lookaround: Bir Proof of Concept Hikayesi"
-description: "Google RE2'ye doğrusal zamanı bozmadan sınırlı lookaround eklemeye çalıştığım fork, açtığım #585 issue'su ve EPFL'in sınırsız lookbehind çözümüyle karşılaşmam."
+title: "Google RE2'ye Lookaround: Bir Proof of Concept"
+description: "Google RE2'ye doğrusal zamanı bozmadan sınırlı lookaround ekleyen fork'um, açtığım #585 issue'su ve EPFL'in sınırsız lookbehind çalışmasının bana gösterdikleri."
 date: 2026-02-04T23:00:00+03:00
 slug: "google-re2-lookaround-proof-of-concept"
 postType: contribution
