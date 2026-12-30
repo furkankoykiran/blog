@@ -2,7 +2,7 @@
 title: "Pick API Authentication Methods by Caller"
 description: "Pick API auth by caller: hashed API keys, strict JWT validation with PyJWT, OAuth 2.1 and passkeys, mTLS, and FastAPI dependency checks."
 date: 2025-06-18T10:00:00+03:00
-lastmod: 2026-12-30T06:27:00+03:00
+lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-authentication-strategies"
 postType: guide
 tags: ["api", "security", "python", "fastapi"]
@@ -11,7 +11,7 @@ coverAlt: "Users, apps and services reaching an API through different authentica
 draft: false
 ---
 
-Choose API authentication by who is calling. Use server-side sessions and passkeys for your own web app, OAuth 2.1 with PKCE for mobile and third-party apps, hashed API keys for scripts, and mTLS or client credentials between your services. The table below is the short version. I ran the code in this post on 2026-12-30 with Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 and OpenSSL 3.0.13.
+Choose API authentication by who is calling. Use server-side sessions and passkeys for your own web app, OAuth 2.1 with PKCE for mobile and third-party apps, hashed API keys for scripts, and mTLS or client credentials between your services. The table below is the short version. I ran the API key, JWT, FastAPI, certificate and passkey-option checks locally on 2026-12-30 with Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 and OpenSSL 3.0.13.
 
 ## Match the method to the caller
 

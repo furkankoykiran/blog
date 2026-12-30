@@ -2,7 +2,7 @@
 title: "API Doğrulamasını Çağırana Göre Seç"
 description: "API doğrulamasını çağırana göre seç: hash'lenmiş API anahtarı, PyJWT ile sıkı JWT kontrolü, OAuth 2.1 ve passkey, mTLS ve FastAPI bağımlılıkları."
 date: 2025-06-18T10:00:00+03:00
-lastmod: 2026-12-30T06:27:00+03:00
+lastmod: 2026-12-30T06:33:00+03:00
 slug: "api-kimlik-dogrulama-stratejileri"
 postType: guide
 tags: ["api", "security", "python", "fastapi"]
@@ -11,7 +11,7 @@ coverAlt: "Kullanıcıların, uygulamaların ve servislerin bir API'ye farklı k
 draft: false
 ---
 
-API doğrulamasını API'yi kimin çağırdığına göre seç. Kendi web uygulaman için sunucu taraflı oturum ve passkey kullan; mobil ve üçüncü taraf uygulamalar için PKCE'lı OAuth 2.1; script'ler için hash'lenmiş API anahtarı; kendi servislerin arası için mTLS ya da client credentials. Tablo kısa özet. Bu yazıdaki kodu 2026-12-30'da Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 ve OpenSSL 3.0.13 ile çalıştırdım.
+API doğrulamasını API'yi kimin çağırdığına göre seç. Kendi web uygulaman için sunucu taraflı oturum ve passkey kullan; mobil ve üçüncü taraf uygulamalar için PKCE'lı OAuth 2.1; script'ler için hash'lenmiş API anahtarı; kendi servislerin arası için mTLS ya da client credentials. Tablo kısa özet. API anahtarı, JWT, FastAPI, sertifika ve passkey seçeneği kontrollerini 2026-12-30'da Python 3.12.3, PyJWT 2.15.1, FastAPI 0.170.4, webauthn 3.1.0 ve OpenSSL 3.0.13 ile yerelde çalıştırdım.
 
 ## Yöntemi çağırana göre seç
 
