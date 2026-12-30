@@ -1,6 +1,6 @@
 ---
-title: "fcode Eklenti Paketleri Nasıl Çalışır ve Neden Kapalı Başlar"
-description: "fcode dikey paketi nasıl yapılır: manifest alanları, modlar, paneller ve MCP köprüleri; örnek olarak fsecurity, fmath ve freverse."
+title: "fcode'a Yeni Yetenek Eklemek: Bir Klasör, Bir Dosya"
+description: "fcode eklentisi bir klasör ve fcode-plugin.toml dosyasıdır. v1.1.0'dan beri kurulu eklentiler enable komutuna kadar kapalı kalır."
 date: 2026-12-30T08:26:43+03:00
 slug: "fcode-eklenti-paketleri"
 postType: guide
@@ -10,58 +10,64 @@ coverAlt: "fcode içinde kapalıdan etkin hale geçip eğik çizgi modlarını v
 draft: false
 ---
 
-Bir fcode eklentisi tek bir `fcode-plugin.toml` manifesti içeren klasördür. Dikey paket, fcode çekirdeğini değiştirmeden alana özel modlar, bildirimsel paneller ve bir MCP köprüsü ekler. Kurulduktan sonra `fcode plugins enable <name>` komutunu çalıştırana kadar kapalı kalır.
+fcode'a yeni bir yetenek eklemek için kodunu değiştirmen gerekmez. Bir klasör ve bir dosya yeter.
 
-Bu rehber resmi şablonu, manifestin önemli parçalarını, üç referans paketi ve etkinleştirme adımını anlatır. 2026-12-30'da okunan fcode v1.0.10 genel dokümanlarına ve bir deneme klasöründe küçük bir kullanıcı eklentisinin etkinleştirilene kadar kapalı kaldığı testine dayanır.
+O dosyanın adı `fcode-plugin.toml`. İçinde ad, izinler, modlar ve paneller yazılır. fcode çekirdeğini değiştirmeden yeni komutlar ve paneller eklenir. Buna dikey paket denir.
 
-## vertical-template ile başla
+Bu anlatım fcode v1.1.0 içindir. Komutları ve çıktıları CLI kodunda ve resmi dokümanlarda kontrol ettim.
 
-Şablon boş klasör yerine çalışan bir Rust çalışma alanı verir. Hidrasyon betiğini slug, oyuncul bir kelime işareti ve vurgu rengiyle çalıştır:
+## Bir klasörle başla
 
-```bash
-python3 scripts/init-vertical.py \
-  --slug acme \
-  --playful 'f*ckacme' \
-  --accent '#84CC16' \
-  --display-name acme \
-  --tagline 'Acme vertical pack for fcode'
+Yeni bir klasör aç ve içine `fcode-plugin.toml` koy. Hazır başlangıç için [vertical-template](https://github.com/ftooling/vertical-template) deposu iş görür. İçindeki `init-vertical.py` betiği adları ve renkleri otomatik değiştirir.
+
+Şablon çalışan bir Rust alanı ve örnek paneller verir. Şema kilidi olan bir MCP sunucusu da gelir. İlk iki aracı `panel_snapshot` ve `vertical_info` olur.
+
+## Manifestte ne yazılır
+
+Ana makine dosyayı yüklemeden önce sıkı kontrol eder. Üst satırlarda ad, sürüm, açıklama ve izin listesi durur. İzinler sabit bir listeden gelir. `process`, `files`, `network`, `ui.panels`, `vertical.mode` ve `mcp.bridge` bunlardan birkaçıdır.
+
+Her özellik kendi iznini ister. Panel eklemek `ui.panels`, yeni mod eklemek `vertical.mode` ister. Eksik izinli bir dosya sessizce atlanmaz. Yolu ve nedeniyle birlikte raporlanır. Dosya 256 KiB sınırını aşamaz. Ad yalnızca küçük harf, rakam, tire ve alt çizgi kullanır. Yüklemeden bakmak için `fcode plugins inspect <id>` komutunu dene. İzinleri ve modları tek ekranda gösterir.
+
+`[[modes]]` bölümü `/sec-audit` gibi komutlar ekler. Her modun `ask`, `plan`, `auto-edit` ya da `swarm-auto` izin profili olur. `[vertical]` bölümü kimliği, vurgu rengini ve varsayılan modu taşır.
+
+## Paneller veri gösterir, kod çalıştırmaz
+
+`[[ui_panels]]` bölümü dört yuvadan birine panel koyar. Bunlar `sidebar`, `inspector`, `topbar_badge` ve `workbench_tab`. Türler `status_ledger`, `key_value`, `table`, `log_stream` ve `action_bar` olur. Panel verisi tanımlı bir komuttan ya da argümansız bir MCP aracından gelir.
+
+Veri `schema_version = 1` olan JSON'dur ve en fazla 256 KiB tutar. Ana makine değerleri kaçırır. Eklentinin HTML, CSS ya da JavaScript çalıştırmasına izin vermez. Yani panel sadece gösterir.
+
+## Üç hazır paket
+
+[fsecurity](https://github.com/ftooling/fsecurity) ağ denetimlerini kapsam dosyasıyla sınırlar. `/sec-audit` varsayılan moddur, `/hack` ve `/bounty` onay ister. Dört paneli kapsam durumunu, bulguları, yüzeyi ve raporları gösterir.
+
+[fmath](https://github.com/ftooling/fmath) kesin aritmetik ve Lean 4 kanıtları için `/math` ve `/prove` ekler. On bir kilitli MCP aracı sunar. [freverse](https://github.com/ftooling/freverse) dosya analizi için `/reverse` ve `/decompile` ekler. İncelediği dosyayı hiç çalıştırmaz. Sonuç yine panelde görünür.
+
+## v1.1.0'dan beri kapalı başlar
+
+Kurulu bir eklentiyi çalıştırmak için açıkça izin vermelisin. v1.1.0'dan beri kullanıcı eklentisi `fcode plugins enable <id>` komutuna kadar kapalı kalır. `fcode plugins list` çıktısı `off` der ve bu komutu gösterir.
+
+```console
+$ fcode plugins list
+demo  user  off  0.1.0  A tiny demo plugin
+off  a user plugin listed as off never runs until `fcode plugins enable <name>`
+$ fcode plugins enable demo
+enabled demo
 ```
 
-Betik ağacı kopyalar, `vertical-core` ve `vertical-mcp` adlarını ve `vertical_*` tanımlayıcılarını değiştirir, `plugin/fcode-plugin.toml` dosyasını yeniden yazar, okunaklı vurgu renklerini türetir ve kendini siler. Geriye çekirdek crate, SHA-256 şema kilidi olan bir rmcp stdio MCP sunucusu, beş panel yükü, dokümanlar, CI ve hijyen betikleri kalır. Şablonun iki MCP aracı `panel_snapshot` ve `vertical_info` olur.
+Açık/kapalı durumu `~/.config/fcode/plugins-enabled.json` dosyasında tutulur. Kapatmak için `fcode plugins disable <id>` komutu var. Sonra `plugins list` yine `off` gösterir. Çalışma alanındaki eklentiler farklıdır. `<workspace>/.fcode/plugins/` altındaki klasör listelenir ama henüz başlatılmaz. Onu etkinleştirmeye çalışırsan fcode nedenini söyler ve durum yazmaz.
 
-## fcode-plugin.toml içinde ne var
+Uzaktan kurulum için HTTPS Git adresi ve tam 40 karakterlik commit özeti gerekir. Kurulumdan sonra çalışan daemon'u yeniden başlat ki yeni paketi görsün.
 
-Manifest küçük ama ana makine onu sıkı kontrol eder. Üst seviye anahtarlar eklentinin adını, sürümünü, açıklamasını ve yeteneklerini verir. Her yetenek sabit listeden gelir: `process`, `files`, `network`, `tools.register`, `commands.register`, `middleware.tool`, `ui.settings`, `ui.panels`, `vertical.mode`, `automation.trigger` ve `mcp.bridge`. Her özellik kendi kapısını ister. `[vertical]` tablosu `ui.panels`, `[[modes]]` `vertical.mode`, MCP kaynaklı paneller `mcp.bridge`, `source_command` kullanan panel `process` ister. Doğrulamadan geçmeyen manifest yol ve nedeniyle raporlanır; sessizce atlanmaz.
+## Paketi oturumda aç
 
-## Modlar, paneller ve araçlar
+Kurmak ve etkinleştirmek yalnızca keşif adımlarıdır. TUI'da `fcode attach <SESSION_ID>` ile oturuma bağlan. Sonra `/vertical <id>` ya da modun komutunu yaz. Masaüstünde aynı komutu giriş alanına girersin.
 
-`[vertical]` kimliği, görünen adı, isteğe bağlı oyuncul adı ve sloganı, `#RRGGBB` vurgu renklerini, varsayılan modu ve isteğe bağlı sistem istemi dosyasını taşır. `[[modes]]` `/sec-audit` gibi eğik çizgi komutlarını; `ask`, `plan`, `auto-edit` ya da `swarm-auto` izin profiliyle ve bir istem parçasıyla ekler. Bir modun istediği her yetenek üst seviye listede de bulunmalıdır. `[[ui_panels]]` dört yuvada salt okunur paneller tanımlar: `sidebar`, `inspector`, `topbar_badge` ve `workbench_tab`. Türler `status_ledger`, `key_value`, `table`, `log_stream` ve `action_bar` olur. Normal panel verisini tanımlı bir komuttan ya da sıfır argümanlı bir MCP aracından alır; `action_bar` bunun yerine düğmeler tanımlayabilir. Ana makine değerleri kaçırır, eklenti HTML, CSS ya da JavaScript çalıştırmaz. Yük `schema_version = 1` olan ve en fazla 256 KiB tutan JSON'dur.
-
-## Üç referans paket
-
-Üç üretim paketi aynı sözleşmeyi kullanır. [fsecurity](https://github.com/ftooling/fsecurity) ağ kontrollerini kapsam dosyasıyla korur; `/sec-audit` varsayılan plan modudur, `/hack` ve `/bounty` ask modunda başlar. Dört paneli kapsam durumunu, bulguları, saldırı yüzeyini ve rapor işlemlerini kapsar. [fmath](https://github.com/ftooling/fmath) kesin aritmetik ve Lean 4 kanıt kontrolleri için `/math` ve `/prove` ekler; kanıt durumu, hedefler, iddialar ve QED işlemleri için dört paneli vardır. 11 kilitli MCP aracı sunar. [freverse](https://github.com/ftooling/freverse) statik ELF, PE ve Mach-O analizi için `/reverse` ve `/decompile` ekler. Dört paneli ikili durumunu, bölüm entropisini, bulguları ve işlemleri gösterir. 10 MCP aracı vardır ve incelediği dosyayı hiç çalıştırmaz.
-
-## Eklentiler etkinleştirilene kadar kapalıdır
-
-Bir klasörü `~/.config/fcode/plugins/<name>/` altına koymak onu yalnızca keşfedilir hale getirir. Etkinleştirilmemiş kullanıcı eklentisi `off` diye listelenir ve hiç çalışmaz. Açıkça etkinleştir:
-
-```bash
-fcode plugins list
-fcode plugins enable <name>
-```
-
-Küçük bir kullanıcı eklentisiyle deneme klasöründeki test aynı akışı gösterdi: `list` çıktısı `off` dedi, `enable demo` komutu `enabled demo` yazdı ve `~/.config/fcode/plugins-enabled.json` dosyasına `{"enabled": ["demo"]}` kaydı düştü. Çalışma alanı eklentileri farklıdır. `<workspace>/.fcode/plugins/` altındaki klasör listelenir ama henüz başlatılmaz; `enable` bu nedenle onu reddeder. Uzaktan kurulum HTTPS Git URL'si ve tam 40 karakterlik commit SHA'sı ister. Kurulumdan sonra çalışan daemon'u yeniden başlat ki yeni paketi görsün.
-
-## Paketi oturumda etkinleştirme
-
-Kurulum ve enable yalnızca keşif adımlarıdır. TUI'da `fcode attach <SESSION_ID>` ile oturuma bağlan ve `/vertical <id>` ya da modun eğik çizgi komutunu çalıştır. Masaüstü uygulamasında aynı komutu giriş alanına yaz; denetçi panelleri gösterir. HTTP API'si `POST /api/v1/sessions/{id}/vertical` yolunu JSON gövdesiyle kullanır. Etkinleştirme doğrulanmış istem parçasını ekler, modun izin profilini uygular ve tanımlı MCP köprülerini bağlar. Oturumun kendi çalışma modu üst izin sınırı olarak kalır.
+Etkinleştirme, doğrulanmış istem parçasını ekler. Modun izin profilini uygular ve tanımlı MCP köprülerini bağlar. Oturumun kendi modu üst sınır olarak kalır. HTTP API üzerinden `POST /api/v1/sessions/{id}/vertical` ile de açılır.
 
 ## Kurmadan önce sınırları bil
 
-Dikey etkinleştirme, stdio MCP köprülerini daemon kullanıcısının dosya sistemi izinleriyle başlatır. Temizlenen ortam, oturum çalışma alanının çalışma klasörü olması ve süreç grubu temizliği dosya erişimini kısıtlamaz. Yalnızca güvendiğin, incelenmiş commit'lerden gelen köprüleri kur ve etkinleştir. Aynı özen `fcode plugins install` için de geçerli: komut hareketli bir dal değil HTTPS Git URL'si ve tam commit SHA'sı ister.
+MCP köprüleri daemon kullanıcısının dosya izinleriyle çalışır. Ortam temizleme ve çalışma klasörü ayarı dosya erişimini kısıtlamaz. Yalnızca incelediğin ve güvendiğin commit'lerden paket kur.
 
-## Yeni paketi kapalı tarafta tut
-
-Yeni bir paket, girdi oturum çalışma alanının dışına çıktığında kapalı kalmalı; panel yüklerini sözleşme içinde tutmalı ve arka uç ikililerini `PATH` üzerine koymalıdır. [fcode eklentiler rehberi](https://ftooling.dev/fcode/extensions), [beş dakikalık paket rehberi](https://github.com/ftooling/fcode/blob/main/docs/VERTICAL_PACK_QUICKSTART.md) ve [vertical-template](https://github.com/ftooling/vertical-template) ile başla. Önce MCP sunucusu yazacaksan [CLI-Anything](/posts/cli-anything-browser-automation-katkim/) ve [MCP açık kaynak katkılarım](/posts/mcp-ai-contributions/) yazılarım köprünün diğer tarafını gösterir.
+Yeni paket, girdi oturum çalışma alanının dışına çıkarsa kapalı kalmalı. Panel yüklerini sözleşme içinde tutmalı ve arka uç programlarını `PATH` üstüne koymalı. Başlangıç için [fcode eklentiler rehberi](https://ftooling.dev/fcode/extensions) iyi bir yer. [Beş dakikalık paket rehberi](https://github.com/ftooling/fcode/blob/main/docs/VERTICAL_PACK_QUICKSTART.md) de adımları gösterir. MCP tarafını merak edersen [CLI-Anything katkım](/posts/cli-anything-browser-automation-katkim/) yazısına bak. Başka bir köprü örneği için [MCP açık kaynak katkılarım](/posts/mcp-ai-contributions/) yazısını oku.
 
 ![Beş adım: manifest klasörü kapalı keşfedilir, etkinleştirilir, oturumda açılır ve sınırlı JSON panellerini doldurur](img/plugin-lifecycle.webp "Paket ancak etkinleştirildikten sonra oturum panellerini doldurur")
