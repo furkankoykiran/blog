@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1080" role="img" aria-labelledby="title desc">
+  <title id="title">fcode komut kapısı ve kum havuzları</title>
+  <desc id="desc">İstenen komut izin listesinden ve yardımcıdan geçiyor; kum havuzu kurulursa içeride çalışıyor, kurulamazsa 126 ile duruyor.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e5484d"/>
+    </marker>
+  </defs>
+  <rect width="700" height="1080" rx="16" fill="#090d12"/>
+  <rect x="1" y="1" width="698" height="1078" rx="15" fill="none" stroke="#1e2935"/>
+  <g font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace">
+    <text x="28" y="48" fill="#f4f5f7" font-size="34" font-weight="700">Komut yanlış olsa bile</text>
+    <text x="28" y="88" fill="#f4f5f7" font-size="34" font-weight="700">bilgisayarın güvende</text>
+    <text x="28" y="120" fill="#a3b0be" font-size="24">v1.0.10 · ftooling.dev/fcode/security</text>
+    <line x1="28" y1="140" x2="672" y2="140" stroke="#1e2935"/>
+
+    <rect x="90" y="160" width="520" height="64" rx="8" fill="#131b24" stroke="#2c3a4a"/>
+    <text x="350" y="200" fill="#f4f5f7" font-size="28" text-anchor="middle">ajan ister: run_command</text>
+    <path d="M 350 224 V 252" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="50" y="256" width="600" height="96" rx="8" fill="#131b24" stroke="#e5484d" stroke-width="1.5"/>
+    <text x="350" y="294" fill="#f4f5f7" font-size="26" text-anchor="middle">1 · izin listesi</text>
+    <text x="350" y="326" fill="#a3b0be" font-size="24" text-anchor="middle">düz ad · yorumlayıcı yok · curl/wget yok</text>
+
+    <path d="M 350 352 V 380" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="90" y="384" width="520" height="64" rx="8" fill="#131b24" stroke="#2c3a4a"/>
+    <text x="350" y="424" fill="#f4f5f7" font-size="26" text-anchor="middle">2 · sandbox-exec yardımcısı</text>
+
+    <path d="M 350 448 V 476" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="480" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="518" fill="#f4f5f7" font-size="27" text-anchor="middle">Linux · Landlock</text>
+    <text x="350" y="550" fill="#a3b0be" font-size="24" text-anchor="middle">yazma: çalışma alanı + salt okunur kök</text>
+
+    <path d="M 350 564 V 592" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="596" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="634" fill="#f4f5f7" font-size="27" text-anchor="middle">macOS · Seatbelt</text>
+    <text x="350" y="666" fill="#a3b0be" font-size="24" text-anchor="middle">yazma: çalışma alanı + .fcode-tmp</text>
+
+    <path d="M 350 680 V 708" stroke="#e5484d" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="50" y="712" width="600" height="84" rx="8" fill="#131b24" stroke="#1e2935"/>
+    <text x="350" y="750" fill="#f4f5f7" font-size="27" text-anchor="middle">Windows · AppContainer</text>
+    <text x="350" y="782" fill="#a3b0be" font-size="24" text-anchor="middle">yazma: çalışma alanı + geçici klasör</text>
+
+    <path d="M 350 796 V 824" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+    <rect x="50" y="828" width="600" height="92" rx="8" fill="#1b1710" stroke="#f59e0b"/>
+    <text x="350" y="862" fill="#fbb43b" font-size="27" text-anchor="middle">kurulamazsa: çıkış 126</text>
+    <text x="350" y="894" fill="#fbb43b" font-size="24" text-anchor="middle">komut korumasız çalışmaz</text>
+
+    <text x="350" y="956" fill="#a3b0be" font-size="24" text-anchor="middle">Kum havuzu erişimi sınırlar,</text>
+    <text x="350" y="988" fill="#a3b0be" font-size="24" text-anchor="middle">kodu incelemez.</text>
+    <text x="350" y="1028" fill="#7c8a99" font-size="24" text-anchor="middle">fcode izin listesi ve kum havuzu</text>
+  </g>
+</svg>
