@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 452" role="img" aria-labelledby="title desc">
+  <title id="title">fcode and opencode startup time and memory in one CI job</title>
+  <desc id="desc">In the same Ubuntu job fcode takes 1.27 milliseconds and 4.1 MiB, opencode takes 105.09 milliseconds and 89.1 MiB.</desc>
+  <rect width="640" height="452" rx="16" fill="#090d12"/>
+  <rect x="1" y="1" width="638" height="450" rx="15" fill="none" stroke="#1e2935"/>
+  <g font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace">
+    <text x="20" y="54" fill="#f4f5f7" font-size="26" font-weight="700">fcode benchmark · v1.0.6 CI job</text>
+    <text x="20" y="86" fill="#a3b0be" font-size="22">same job · isolated HOME folder</text>
+    <line x1="20" y1="102" x2="620" y2="102" stroke="#1e2935"/>
+
+    <text x="20" y="136" fill="#a3b0be" font-size="22">WARM START (ms, lower is better)</text>
+    <text x="20" y="176" fill="#f4f5f7" font-size="22">fcode</text>
+    <rect x="150" y="156" width="4" height="26" rx="3" fill="#e5484d"/>
+    <text x="164" y="176" fill="#f4f5f7" font-size="22">1.27 ms</text>
+    <text x="20" y="218" fill="#f4f5f7" font-size="22">opencode</text>
+    <rect x="150" y="198" width="330" height="26" rx="3" fill="#3b82f6"/>
+    <text x="490" y="218" fill="#f4f5f7" font-size="22">105.09 ms</text>
+
+    <text x="20" y="266" fill="#a3b0be" font-size="22">PEAK RSS (MiB, lower is better)</text>
+    <text x="20" y="306" fill="#f4f5f7" font-size="22">fcode</text>
+    <rect x="150" y="286" width="15" height="26" rx="3" fill="#e5484d"/>
+    <text x="175" y="306" fill="#f4f5f7" font-size="22">4.1 MiB</text>
+    <text x="20" y="348" fill="#f4f5f7" font-size="22">opencode</text>
+    <rect x="150" y="328" width="330" height="26" rx="3" fill="#3b82f6"/>
+    <text x="490" y="348" fill="#f4f5f7" font-size="22">89.1 MiB</text>
+
+    <line x1="20" y1="374" x2="620" y2="374" stroke="#1e2935"/>
+    <text x="20" y="406" fill="#a3b0be" font-size="22">ftooling.dev/fcode/benchmarks</text>
+    <text x="20" y="436" fill="#7c8a99" font-size="22">--version only; no model runs</text>
+  </g>
+</svg>
