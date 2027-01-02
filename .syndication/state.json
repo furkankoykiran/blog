@@ -54,5 +54,41 @@
     "url": "https://dev.to/furkankoykiran/why-iexplorercommand-menus-miss-windows-file-dialogs-7jo",
     "hash": "e37fabb0df7db826431e286a9004fd9ac2eb7e8b6ead481f996e732f86a99356",
     "synced_at": "2026-12-16T21:23:21+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/fcode-first-hour/": {
+    "id": 5437634,
+    "url": "https://dev.to/furkankoykiran/your-first-fcode-hour-from-install-to-undo-1lok",
+    "hash": "662b6c9819d2d1fd42fbed4522c3e3d504fcd0e2d6b42c037f98fbf1c5ac51d4",
+    "synced_at": "2027-01-02T07:07:49+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/fcode-plugins/": {
+    "id": 5437636,
+    "url": "https://dev.to/furkankoykiran/adding-tools-to-fcode-with-one-folder-and-one-file-o36",
+    "hash": "ed20f065d0b7460e90c1c32da51c6e86422d07ac4285cd528ad581ff4dc7686a",
+    "synced_at": "2027-01-02T07:07:49+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/fsecurity-scope/": {
+    "id": 5437638,
+    "url": "https://dev.to/furkankoykiran/fsecurity-it-never-visits-an-address-outside-your-list-1g54",
+    "hash": "2d9c6779b18708b707e62741c5a6c7dfaee859c3744a84e36930033b0efdca64",
+    "synced_at": "2027-01-02T07:07:49+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/chromium-short-path/": {
+    "id": 5437639,
+    "url": "https://dev.to/furkankoykiran/a-short-path-can-wipe-your-chrome-cookies-2f02",
+    "hash": "e3e727fdc1c30ec972dfd95362e1c11c050af5088f163108385303fdd060f14f",
+    "synced_at": "2027-01-02T07:07:49+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/fcode-sandbox/": {
+    "id": 5437642,
+    "url": "https://dev.to/furkankoykiran/what-if-your-coding-agent-picks-the-wrong-command-7ad",
+    "hash": "121dcd74adb0fabf13cdf3cb37f46c840c4e5e95f9bfebe200d3c7a85039424f",
+    "synced_at": "2027-01-02T07:07:49+00:00"
+  },
+  "https://blog.furkankoykiran.com.tr/en/posts/fcode-benchmark/": {
+    "id": 5437644,
+    "url": "https://dev.to/furkankoykiran/how-fcodes-127-ms-start-and-41-mib-memory-were-measured-kpp",
+    "hash": "298c83d5b50cbade290f884161e5e1a364a5368fedfffd1bb56c185ec49f1a7d",
+    "synced_at": "2027-01-02T07:07:49+00:00"
   }
 }
